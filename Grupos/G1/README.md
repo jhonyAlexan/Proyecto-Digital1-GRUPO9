@@ -71,7 +71,7 @@ La documentación del periférico sigue el **diseño descendente**: de lo más a
 
 Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho` cuando su contenido está completo en el README del periférico.
 
-| # | Sección | UARTV | V2
+| # | Sección | UART V2 |
 |---|---|---|
 | 1 | Marco teórico | Hecho |
 | 2 | Fundamento | Hecho |
