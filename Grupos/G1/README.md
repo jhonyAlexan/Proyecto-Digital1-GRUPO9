@@ -73,14 +73,14 @@ Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho
 
 | # | Sección | UART V2 |
 |---|---|---|
-| 1 | Marco teórico | Hecho |
-| 2 | Fundamento | Hecho |
+| 1 | Marco teórico | Pendiente |
+| 2 | Fundamento | Pendiente|
 | 3.1 | Diagrama de caja negra | Hecho |
 | 3.2 | Características de la interfaz | Hecho |
 | 3.3 | Diagrama de bloques | Hecho |
-| 3.4 | Diagrama de flujo | Hecho |
-| 3.5 | Clasificación del flujo | Hecho |
-| 3.6 | Máquinas de estado, ASMD y tabla de transferencias | Hecho |
+| 3.4 | Diagrama de flujo | Pendiente |
+| 3.5 | Clasificación del flujo | Pendiente |
+| 3.6 | Máquinas de estado, ASMD y tabla de transferencias | Pendiente |
 | 4.1 | Organización de módulos e implementación Verilog | Hecho |
 | 5.1 | Testbench, estímulos y observación | Hecho |
 | 5.2 | Prueba con el procesador | Hecho |
