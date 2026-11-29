@@ -502,6 +502,16 @@ Prioridad propuesta para eventos simultáneos: `rst`, `rx_frame_err`, `rx_valid`
 
 > **Pendiente.** Listo cuando: la síntesis no da errores, hay archivo de asignación de pines, reporte de recursos y prueba en placa con evidencia (foto, video u osciloscopio).
 
+### Video de la prueba del joystick
+
+En el video mostramos el montaje del joystick y explicamos cómo llega la posición de la palanca a la FPGA del mando. Cada 10 ms, la Tang Nano 9K solicita una lectura a la ESP32. La ESP32 responde por UART con un paquete de 8 bytes y la FPGA verifica el paquete antes de guardar X en la dirección 42 e Y en la 43.
+
+Luego mostramos la simulación en Verilog y el resultado de las 22 comprobaciones, incluido el descarte de un paquete con un XOR incorrecto. En la prueba en placa comparamos las lecturas del monitor serie con la respuesta de los LED al mover la palanca y presionar el botón. También desconectamos el cable de solicitud para comprobar que se conservan los últimos valores válidos y que la comunicación se recupera al reconectarlo.
+
+Al final presentamos los recursos utilizados en la FPGA y la frecuencia máxima reportada para el diseño.
+
+[Ver el video del montaje, la simulación y las pruebas del joystick](https://youtu.be/qnD0AJXxR3o)
+
 ## Referencias
 
 [1] SparkFun Electronics, «Voltage Dividers», SparkFun Learn. Disponible en: https://learn.sparkfun.com/tutorials/voltage-dividers (consultado el 12 de noviembre de 2026).
