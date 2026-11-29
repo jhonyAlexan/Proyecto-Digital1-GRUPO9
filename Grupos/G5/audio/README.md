@@ -544,16 +544,28 @@ Para verlo en GTKWave, abre `make wave`, busca la escritura de FREQ = 32768 haci
 
 ## 6. Etapa de implementación
 
-> **Estado:** Pendiente.
+> **Estado:** Hecho.
 
-Pruebas previstas en la placa:
+### 6.1 Diagrama de bloques del montaje
 
-- Confirmar el marcado del CI del módulo (AKK NCB; AKK = MAX98357A en TQFN de 16 pines [5, p. 34]).
-- Medir con multímetro, con el módulo alimentado a 5 V, la tensión en SD y comprobar que queda entre B0 y B1 (mezcla (L+R)/2, como indica el módulo), y que GAIN sin conectar da 9 dB.
-- Comprobar que un tono de 440 Hz (`FREQ` = 615 con 27 MHz) suena limpio con fs = 46 875 Hz, que no es una frecuencia estándar del amplificador (1.4).
-- Empezar con `VOL` bajo y subir de a poco: una onda cuadrada a plena amplitud entrega más potencia que una senoidal de la misma amplitud pico.
-- Tener en cuenta el tiempo de encendido del amplificador (unos 7 ms típicos [5, p. 4]): el comienzo del primer tono puede perderse.
-- Anotar el reloj y la tensión de alimentación usados.
+La implementación física del periférico se compone de la FPGA
+Tang Nano 9K, el amplificador digital MAX98357A y el parlante.
+La siguiente figura representa las conexiones entre estos
+elementos y el recorrido de las señales de audio.
+
+![Diagrama de bloques del montaje](diagramas/diagrama_bloques_montaje.png)
+
+*Figura 13. Diagrama de bloques del montaje físico del periférico de audio.*
+
+### 6.2 Demostración de la implementación
+
+En el siguiente video se presenta la implementación física del
+periférico de audio en la FPGA Tang Nano 9K, incluyendo el montaje,
+la generación de tonos y las pruebas de funcionamiento.
+
+[![Implementación del periférico de audio](https://img.youtube.com/vi/AdLxvTnoI6k/hqdefault.jpg)](https://youtu.be/AdLxvTnoI6k)
+
+*Figura 14. Demostración de la implementación del periférico de audio.*
 
 ## Referencias
 
