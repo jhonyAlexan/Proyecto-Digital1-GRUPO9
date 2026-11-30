@@ -72,13 +72,32 @@ static void enviar(void) {
 }
 
 // tonos de los efectos del juego: FREQ = f * 65536 / 46875 (27 MHz)
+// Igual que el juego: para apagar, VOL baja 32 y 16 (un paso por cuadro) y
+// despues CONTROL = 0, para que no suene un clic.
+static int vol_bajando = 0;
+
 static void tono(int freq) {
   if (freq) {
     ESCRIBIR(AUDIO_BASE + AUDIO_VOL, 64);
     ESCRIBIR(AUDIO_BASE + AUDIO_FREQ, freq);
     ESCRIBIR(AUDIO_BASE + AUDIO_CONTROL, 1);
-  } else {
+    vol_bajando = 0;
+  } else if (vol_bajando == 0) {  // si ya esta bajando, se deja seguir
+    vol_bajando = 32;
+    ESCRIBIR(AUDIO_BASE + AUDIO_VOL, 32);
+  }
+}
+
+// se llama una vez por cuadro
+static void bajar_volumen(void) {
+  if (vol_bajando == 0) return;
+  vol_bajando >>= 1;
+  if (vol_bajando < 16) {
+    vol_bajando = 0;
+    ESCRIBIR(AUDIO_BASE + AUDIO_VOL, 0);
     ESCRIBIR(AUDIO_BASE + AUDIO_CONTROL, 0);
+  } else {
+    ESCRIBIR(AUDIO_BASE + AUDIO_VOL, vol_bajando);
   }
 }
 
@@ -257,6 +276,7 @@ int main(void) {
     uint32_t inicio = reloj();
     leer_entradas();
     contar_cuadro();
+    bajar_volumen();
     t++;
 
     int botones = LEER(GPIO_BASE + GPIO_BOTONES) & 0xF;

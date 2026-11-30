@@ -86,7 +86,10 @@ module tb;
       end else if (region == 16'h0043) begin
         case (addr[3:0])
           4'h0: audio_freq <= wdata[15:0];
-          4'h4: audio_vol <= wdata[6:0];
+          4'h4: begin
+            if (audio_on) $display("SONIDO VOL=%0d (cuadro %0d)", wdata[6:0], cuadros_enviados);
+            audio_vol <= wdata[6:0];
+          end
           4'h8: begin
             if (audio_on != wdata[0])
               $display("SONIDO %0s FREQ=%0d VOL=%0d (cuadro %0d)", wdata[0] ? "prende" : "apaga",

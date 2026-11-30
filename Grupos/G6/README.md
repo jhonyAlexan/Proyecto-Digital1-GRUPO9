@@ -88,6 +88,8 @@ El periférico de mandos del G5 recibe esas tramas, revisa el checksum y guarda 
 | Caída (pierde una vida) | 110 Hz | 154 | 0,3 s |
 | Fin | 523 Hz | 732 | 0,5 s |
 
+Todos suenan con `VOL` = 64. Para apagar un efecto no ponemos `CONTROL` en 0 de golpe, porque la salida saltaría de ±VOL a 0 y se oiría un clic. Bajamos `VOL` a 32 y a 16, un cuadro cada uno, y después lo ponemos en 0 junto con `CONTROL` = 0. Así lo recomendó el G5, y le suma 2 cuadros (0,03 s) a cada efecto. Escribimos siempre palabras de 32 bits (`sw`).
+
 **Botones de la consola (GPIO del SoC, `0x0041_0008`).** El botón 1 también sirve para empezar, pero es opcional: todo se puede hacer con el botón del joystick.
 
 ### 3.3 Diagrama de bloques

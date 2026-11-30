@@ -7,7 +7,7 @@
 void iniciar_hardware(void) {
   REG(PANTALLA_BASE + PANT_CONTROL) = 1;  // EN: configura el panel y empieza a barrer
   REG(AUDIO_BASE + AUDIO_CONTROL) = 0;    // en silencio
-  REG(AUDIO_BASE + AUDIO_VOL) = 64;
+  REG(AUDIO_BASE + AUDIO_VOL) = 0;        // cada efecto pone su volumen
 }
 
 // El periferico del G5 recibe las tramas en hardware y guarda la ultima valida
@@ -32,7 +32,11 @@ void enviar_pantalla(uint8_t *pantalla) {
 }
 
 // Cada efecto es un tono con su duracion. FREQ = f * 65536 / 46875 (fs con 27 MHz).
+// Al terminar no se apaga de golpe (se oiria un clic): VOL baja 64, 32, 16 y
+// despues 0 con CONTROL = 0, un paso por cuadro, como pidio el G5.
+#define VOL_EFECTO 64
 static int cuadros_sonido = 0;
+static int vol_bajando = 0;  // volumen mientras se apaga (0 = no esta bajando)
 
 void sonido(int efecto) {
   int freq = 0, cuadros = 0;
@@ -42,12 +46,26 @@ void sonido(int efecto) {
   else if (efecto == 9) { freq = 732;  cuadros = 30; }  // fin: 523 Hz, 0,5 s
 
   if (freq) {
+    REG(AUDIO_BASE + AUDIO_VOL) = VOL_EFECTO;
     REG(AUDIO_BASE + AUDIO_FREQ) = freq;
     REG(AUDIO_BASE + AUDIO_CONTROL) = 1;
     cuadros_sonido = cuadros;
+    vol_bajando = 0;
   } else if (cuadros_sonido > 0) {
     cuadros_sonido--;
-    if (cuadros_sonido == 0) REG(AUDIO_BASE + AUDIO_CONTROL) = 0;
+    if (cuadros_sonido == 0) {  // termino el efecto: empieza a bajar
+      vol_bajando = VOL_EFECTO >> 1;
+      REG(AUDIO_BASE + AUDIO_VOL) = vol_bajando;
+    }
+  } else if (vol_bajando > 0) {
+    vol_bajando >>= 1;
+    if (vol_bajando < 16) {  // ya bajo: silencio
+      vol_bajando = 0;
+      REG(AUDIO_BASE + AUDIO_VOL) = 0;
+      REG(AUDIO_BASE + AUDIO_CONTROL) = 0;
+    } else {
+      REG(AUDIO_BASE + AUDIO_VOL) = vol_bajando;
+    }
   }
 }
 
