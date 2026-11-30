@@ -1,0 +1,35 @@
+// Pines de la prueba de audio en la Sipeed Tang Nano 9K.
+// Reloj, botones y LEDs: los mismos del laboratorio FemtoRV (ejemplos oficiales de Sipeed).
+// Audio: pines 25, 26 y 27 del banco 2, que trabaja a 3,3 V. El banco 3 (LEDs y S1) es de 1,8 V.
+
+// Reloj de 27 MHz
+IO_LOC "clk" 52;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// Botones S1 (reset) y S2 (nota siguiente), 0 al presionar
+IO_LOC "btn_s1" 4;
+IO_PORT "btn_s1" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+IO_LOC "btn_s2" 3;
+IO_PORT "btn_s2" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+
+// LEDs de la tarjeta (activos en bajo)
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "led[3]" 14;
+IO_LOC "led[4]" 15;
+IO_LOC "led[5]" 16;
+IO_PORT "led[0]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[1]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[2]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[3]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[4]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[5]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+
+// Salida I2S hacia el MAX98357A
+IO_LOC "audio_bclk" 25;
+IO_PORT "audio_bclk" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "audio_lrclk" 26;
+IO_PORT "audio_lrclk" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "audio_din" 27;
+IO_PORT "audio_din" IO_TYPE=LVCMOS33 DRIVE=8;

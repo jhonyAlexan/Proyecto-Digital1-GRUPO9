@@ -34,13 +34,13 @@ $$
 \mathrm{fase}[n+1] = \left(\mathrm{fase}[n] + \mathrm{FREQ}\right) \bmod 2^{16}
 $$
 
-$$
+```math
 \mathrm{muestra}[n] =
 \begin{cases}
 {+}\mathrm{VOL} & \text{si } \mathrm{fase}_{15}[n] = 1 \\
 {-}\mathrm{VOL} & \text{si } \mathrm{fase}_{15}[n] = 0
 \end{cases}
-$$
+```
 
 El registro da una vuelta completa cada 2<sup>16</sup>/FREQ muestras, y en cada vuelta el bit 15 completa un ciclo. La frecuencia de salida es entonces:
 
@@ -441,15 +441,15 @@ El ASMD une la máquina de estados con la ruta de datos: para cada estado dice q
 
 Las condiciones usan dos señales que se calculan en el mismo ciclo:
 
-$$
-\text{tick} = (\text{cnt\_bclk} = 17) \qquad \text{fase\_sig} = \text{fase} + \text{FREQ}
-$$
+```math
+\mathrm{tick} = (\mathrm{cnt\_bclk} = 17) \qquad \mathrm{fase\_sig} = \mathrm{fase} + \mathrm{FREQ}
+```
 
 La muestra `m` sale de `fase_sig`:
 
-$$
-m = \begin{cases} 0 & \text{si EN} = 0 \\ +\text{VOL} & \text{si fase\_sig}[15] = 1 \\ -\text{VOL} & \text{si fase\_sig}[15] = 0 \end{cases}
-$$
+```math
+m = \begin{cases} 0 & \text{si EN} = 0 \\ +\mathrm{VOL} & \text{si } \mathrm{fase\_sig}[15] = 1 \\ -\mathrm{VOL} & \text{si } \mathrm{fase\_sig}[15] = 0 \end{cases}
+```
 
 | T | Estado | Condición | Transferencias |
 |---|---|---|---|
@@ -497,7 +497,7 @@ peripheral_audio #(.CICLOS_BCLK(18)) audio (   // 18 con clk = 27 MHz; 16 con 25
 );
 ```
 
-La muestra se calcula con la fase del mismo ciclo en que se guarda (`fase + FREQ`). Por eso la muestra nueva entra al registro de desplazamiento sin un ciclo de retraso. El testbench que comprueba los criterios de 2.5 está en 5.1.
+La muestra se calcula con la fase del mismo ciclo en que se guarda (`fase + FREQ`). Por eso la muestra nueva entra al registro de desplazamiento sin un ciclo de retraso. El testbench que comprueba los criterios de 2.5 está en 5.1. Lo que depende de la placa está aparte, en [`rtl/placas/tangnano9k/`](rtl/placas/tangnano9k/) (sección 6), y el driver en C en [`firmware/`](firmware/) (6.6).
 
 ## 5. Etapa de simulación
 
@@ -544,9 +544,28 @@ Para verlo en GTKWave, abre `make wave`, busca la escritura de FREQ = 32768 haci
 
 ## 6. Etapa de implementación
 
-> **Estado:** Hecho.
+> **Estado:** Hecho. El diseño para la placa está comprobado en simulación, en síntesis y en la placa (6.5).
 
-### 6.1 Diagrama de bloques del montaje
+### 6.1 Prueba en la Tang Nano 9K sin procesador
+
+Antes de conectar el periférico al SoC, se prueba solo en la Tang Nano 9K. El módulo superior [`top_audio_tangnano9k.v`](rtl/placas/tangnano9k/top_audio_tangnano9k.v) hace con hardware lo mismo que hará el programa en C: escribe FREQ, VOL y CONTROL por el bus del periférico. Así la prueba física pasa también por `cs`, `wr` y los registros, no solo por el generador.
+
+| Parte | Qué hace |
+|---|---|
+| Reset | `rst` vale 1 durante 16 ciclos al encender y mientras S1 está presionado; S1 pasa antes por dos flip-flops |
+| Escrituras | Tres escrituras seguidas, una por ciclo: FREQ = 615 (La4), VOL = 32 y CONTROL = 1 |
+| Botón S2 | Dos flip-flops, filtro de rebote de 10 ms y detector de flanco: cada pulsación escribe la nota siguiente de la escala de Do |
+| LEDs | LED 0 a 2: número de la nota en binario (5 = La4). LED 5: parpadea si el reloj corre |
+
+| Nota | Do4 | Re4 | Mi4 | Fa4 | Sol4 | **La4** | Si4 | Do5 |
+|---|---|---|---|---|---|---|---|---|
+| Número (LED 2-1-0) | 000 | 001 | 010 | 011 | 100 | **101** | 110 | 111 |
+| FREQ | 366 | 411 | 461 | 488 | 548 | **615** | 690 | 732 |
+| Frecuencia (Hz) | 261,78 | 293,97 | 329,73 | 349,04 | 391,96 | **439,88** | 493,53 | 523,57 |
+
+Arranca en La4; después de Do5 vuelve a Do4, y S1 regresa a La4. El volumen es 32 de 127 porque en esta prueba el amplificador se alimenta de los 5 V del USB.
+
+### 6.2 Montaje, pines y conexiones
 
 La implementación física del periférico se compone de la FPGA
 Tang Nano 9K, el amplificador digital MAX98357A y el parlante.
@@ -557,7 +576,50 @@ elementos y el recorrido de las señales de audio.
 
 *Figura 13. Diagrama de bloques del montaje físico del periférico de audio.*
 
-### 6.2 Demostración de la implementación
+| Señal | Pin de la Tang Nano 9K | Pin del MAX98357A | Banco y nivel |
+|---|---|---|---|
+| `audio_bclk` | 25 | BCLK | 2, LVCMOS33 |
+| `audio_lrclk` | 26 | LRC | 2, LVCMOS33 |
+| `audio_din` | 27 | DIN | 2, LVCMOS33 |
+| 5 V y GND de la placa | 5V, GND | VIN, GND | Alimentación |
+| `clk` | 52 | | Reloj de 27 MHz de la placa |
+| `btn_s1`, `btn_s2` | 4, 3 | | Botones de la placa, LVCMOS18 |
+| `led[5:0]` | 10, 11, 13, 14, 15, 16 | | LEDs de la placa, LVCMOS18 |
+
+Las salidas de audio van en el banco 2 porque trabaja a 3,3 V; el banco 3, el de los LEDs y S1, trabaja a 1,8 V. Las restricciones están en [`tangnano9k.cst`](rtl/placas/tangnano9k/tangnano9k.cst). GAIN y SD quedan sin conectar, y el parlante va entre las salidas + y − del módulo, ninguna a GND (3.2).
+
+### 6.3 Síntesis y carga
+
+El flujo es el mismo del laboratorio del curso: yosys (`synth_gowin`), nextpnr-himbaechel para la GW1NR-LV9QN88PC6/I5, gowin_pack y openFPGALoader. El Makefile activa el entorno del curso si está instalado.
+
+```bash
+cd Grupos/G5/audio/rtl
+make sim-placa   # testbench del módulo superior: 11 comprobaciones
+make syn         # síntesis, ubicación y ruteo: build/tangnano9k.fs
+make recursos    # recursos usados y frecuencia máxima
+make config      # carga en la FPGA (se borra al desconectarla)
+```
+
+### 6.4 Resultados de síntesis y simulación
+
+| Recurso | Usado | Disponible |
+|---|---|---|
+| Pines (IOB) | 12 | 276 |
+| LUT4 | 219 | 8640 |
+| Flip-flops (DFF) | 145 | 6480 |
+| Frecuencia máxima | 167,90 MHz | se requieren 27 MHz: PASS |
+
+El testbench [`tb_top_placa.v`](rtl/placas/tangnano9k/tb_top_placa.v) hace 11 comprobaciones y pasan todas: las tres escrituras después del reset, BCLK de 18 ciclos, LRCLK de 576, la condición de arranque, una sola nota por pulsación de S2 aunque el botón rebote, los LEDs y el regreso a La4 con S1.
+
+La condición de arranque viene de la hoja de datos: después del reset, LRCLK debe empezar a cambiar a menos de medio período de LRCLK (16 BCLK) de la primera subida de BCLK [5, p. 18] (2.5). El testbench mide la primera subida de BCLK en el ciclo 9 y el primer cambio de LRCLK en el 288:
+
+```math
+288 - 9 = 279\ \text{ciclos} = \frac{279}{18}\ \text{BCLK} = 15{,}5\ \text{BCLK} < 16\ \text{BCLK}
+```
+
+El margen es de medio BCLK, pero no varía: sale de los mismos contadores después de cada reset.
+
+### 6.5 Prueba en la placa
 
 En el siguiente video se presenta la implementación física del
 periférico de audio en la FPGA Tang Nano 9K, incluyendo el montaje,
@@ -566,6 +628,20 @@ la generación de tonos y las pruebas de funcionamiento.
 [![Implementación del periférico de audio](https://img.youtube.com/vi/AdLxvTnoI6k/hqdefault.jpg)](https://youtu.be/AdLxvTnoI6k)
 
 *Figura 14. Demostración de la implementación del periférico de audio.*
+
+| Comprobación | Esperado | Resultado |
+|---|---|---|
+| Diseño cargado | El LED 5 parpadea, con un período de unos 1,2 s | Comprobado |
+| Arranque | LEDs 0 y 2 encendidos (101 = La4) y tono audible | Comprobado |
+| Frecuencia | Un afinador marca unos 440 Hz | Comprobado |
+| S2 y S1 | S2 sube una nota por pulsación y los LEDs cuentan en binario; S1 vuelve a La4 | Comprobado |
+| Módulo | Marcado del CI AKK NCB (MAX98357A [5, p. 34]); con multímetro, SD entre B0 y B1 (mezcla (L+R)/2) | Comprobado |
+
+La prueba se hizo con el reloj de 27 MHz de la placa y el amplificador alimentado con los 5 V del USB. El amplificador tarda unos 7 ms típicos en encender [5, p. 4], así que el comienzo del primer tono puede perderse.
+
+### 6.6 Driver en C
+
+[`firmware/audio.h`](firmware/audio.h) define los tres registros, las notas de la escala con su FREQ para 27 MHz y dos funciones: `audio_tono(freq, vol)` y `audio_silencio()`. [`firmware/ejemplo_escala.c`](firmware/ejemplo_escala.c) toca la escala de Do y hace una pausa, en bucle. El driver compila, pero todavía no se ha probado en el SoC: queda para la integración con el procesador.
 
 ## Referencias
 
