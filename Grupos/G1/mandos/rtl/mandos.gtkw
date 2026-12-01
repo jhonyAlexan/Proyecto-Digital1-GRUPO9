@@ -1,0 +1,48 @@
+[*] Vista de tb_mandos.vcd: línea serie, receptor, desempaquetador y bus (make wave)
+[dumpfile] "tb_mandos.vcd"
+[timestart] 20000000
+@200
+-Linea serie
+@28
+tb_mandos.uart_rx
+tb_mandos.dut.u_uart.rx_in
+@200
+-Receptor UART
+@24
+tb_mandos.dut.u_uart.r_state[2:0]
+tb_mandos.dut.u_uart.r_cnt[8:0]
+tb_mandos.dut.u_uart.r_idx[2:0]
+@22
+tb_mandos.dut.u_uart.r_sh[7:0]
+@28
+tb_mandos.dut.rx_valid
+tb_mandos.dut.rx_frame_err
+@22
+tb_mandos.dut.rx_data[7:0]
+@200
+-Desempaquetador
+@24
+tb_mandos.dut.des.state[1:0]
+tb_mandos.dut.des.idx[2:0]
+@22
+tb_mandos.dut.des.xor_l[7:0]
+@24
+tb_mandos.dut.des.espera[14:0]
+@28
+tb_mandos.dut.p1_nuevo
+tb_mandos.dut.p2_nuevo
+tb_mandos.dut.val_err
+@200
+-Bus y registros
+@28
+tb_mandos.clk
+tb_mandos.reset
+tb_mandos.cs
+tb_mandos.rd
+tb_mandos.wr
+@22
+tb_mandos.addr[31:0]
+tb_mandos.d_out[31:0]
+tb_mandos.joy1[31:0]
+tb_mandos.joy2[31:0]
+tb_mandos.status[3:0]
