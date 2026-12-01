@@ -1,7 +1,6 @@
 # G1 · UART V2 (respaldo del trabajo del G1)
 
-Esta carpeta reúne todo lo que el G1 ha trabajado para la comunicación de los mandos (UART + enlace inalámbrico) en un solo lugar. **No cambia nada de lo que ya está en el repositorio**: `Propuesta/` (Cesar), `V1/` y `projecto/consola` quedan igual. Lo que aquí aparece corregido está corregido solo dentro de V2.
-
+Esta carpeta reúne todo lo que el G1 ha trabajado para la comunicación de los mandos (UART + enlace inalámbrico) en un solo lugar. 
 ## Qué hay en cada subcarpeta
 
 | Carpeta | Qué es | Origen |
