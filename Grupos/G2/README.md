@@ -41,6 +41,7 @@ Antes de definir la arquitectura final, comparé las opciones de memoria viables
 **¿Por qué elegí SPI Modo 0 y no QSPI para la Flash?**
 Aunque la `W25Q64JV` soporta QSPI (4 líneas de datos simultáneas), elegí **SPI estándar en Modo 0** ($\text{CPOL} = 0$, $\text{CPHA} = 0$) porque las líneas `MOSI` y `MISO` son unidireccionales. Eso evita tener que manejar pines bidireccionales de alta impedancia (`tri-state`) en la FPGA, reduce el uso de pines físicos a $4$ y simplifica la máquina de estados del controlador. A $3.375\text{ MHz}$, cargar un gráfico completo de $16 \times 16$ píxeles toma menos de $0.62\text{ ms}$, tiempo suficiente para una consola arcade.
 
+
 ### 1.2 Presupuesto de BSRAM Interna en la Tang Nano 9K
 
 Para asegurarme de que el proyecto sintetice sin quedarse sin memoria interna, hice el reparto de los $26$ bloques BSRAM físicos de la Gowin GW1NR-9 contemplando tanto mi módulo como el video de G4:
@@ -48,11 +49,14 @@ Para asegurarme de que el proyecto sintetice sin quedarse sin memoria interna, h
 1. **`BRAM_PROG_DATA` (`0x0000_0000` – `0x0000_7FFF`) - Gestionada por G2:**
    Asigné **$32\text{ KB}$** para el programa en C compilado para RISC-V (G6), la pila (*stack*) y las variables del juego. Elegí $32\text{ KB}$ porque es potencia de dos (facilita decodificar las direcciones usando los bits `[14:2]` sin comparadores complejos) y da margen de sobra para la lógica de un juego retro.
    - *Bloques físicos usados:* $16$ bloques BSRAM en mapeo estándar de $2\text{ KB}$ útiles por bloque ($16 \times 16\text{ Kbit} = 32\text{ KB}$).
-   - **Registros de control de mandos:** La BRAM interna de 32 KB no reserva direcciones específicas para almacenar los estados de los controles. Estos datos son gestionados directamente por el periférico de mandos desarrollado por G1, mediante tres registros de 32 bits mapeados en memoria:
+
+   - **Registros de control de mandos:** La BRAM interna de $32\text{ KB}$ no reserva direcciones específicas (`42`–`47`) para almacenar los estados de los controles. Estos datos son gestionados directamente por el periférico de mandos acordado con **G1 y G5**, mediante tres registros de $32$ bits mapeados en memoria:
      - **`JOY1_DATA` (`0x0047_0000`):** contiene los datos del control del jugador 1.
      - **`JOY2_DATA` (`0x0047_0004`):** contiene los datos del control del jugador 2.
-     - **`STATUS` (`0x0047_0008`):** indica el estado de recepción y validación de los datos de los controles.
+     - **`STATUS` (`0x0047_0008`):** indica el estado de recepción y validación de las tramas UART.
 
+     De esta manera, el procesador consulta directamente los registros del periférico mediante el bus del sistema, dejando los $32\text{ KB}$ completos de la BRAM libres para el programa y variables del juego.
+     
      De esta manera, el procesador puede consultar directamente los registros del periférico mediante el bus del sistema, sin necesidad de copiar los datos recibidos por UART a posiciones reservadas de la BRAM.
 
 2. **Memoria de video HUB75 (`0x0044_4000`) - Instanciada internamente por G4:**
@@ -65,31 +69,35 @@ Para asegurarme de que el proyecto sintetice sin quedarse sin memoria interna, h
 
 ## 2. Arquitectura del Sistema y Mapa de Memoria MMIO
 
-Para que mi subsistema de memorias encaje sin conflictos con el video, el audio, los controles y el código del juego, primero tuve que definir las reglas de integración con los demás subgrupos y estructurar un mapa de direcciones único para todo el SoC.
+Para que mi subsistema de memorias encaje sin conflictos con el video, el audio, los controles, los sensores y el código del juego, primero definí las reglas de integración con los demás subgrupos y estructuré un mapa de direcciones único para todo el SoC.
 
 ### 2.1 Acuerdos de Integración entre Subgrupos
 
-Antes de escribir código en Verilog, acordé con el resto del equipo cinco reglas base para evitar problemas al unir los módulos en la FPGA:
+Antes de consolidar el código en Verilog, acordé con el resto del equipo cinco reglas base para evitar conflictos al unir los módulos en la FPGA:
 
-- **Reloj maestro único ($27\text{ MHz}$):** Todo el SoC corre con el mismo oscilador base de $27\text{ MHz}$ ($T_{\text{clk}} \approx 37.04\text{ ns}$). Elegimos trabajar en un solo dominio de reloj porque, si el procesador y los periféricos corrieran a frecuencias distintas, tendríamos que diseñar circuitos de cruce de dominios de reloj (*Clock Domain Crossing* o CDC) y FIFOs asíncronas para evitar metaestabilidad. Con un solo reloj, cualquier lectura o escritura entre módulos queda sincronizada en el mismo flanco.
-- **Bus estándar del curso:** Todos los periféricos implementan exactamente la misma interfaz síncrona (`clk`, `rst`, `cs`, `addr`, `rd`, `wr`, `d_in`, `d_out`). Así puedo conectar mi controlador Flash SPI al decodificador principal del FemtoRV32 de la misma forma que G3, G4 o G5 conectan los suyos.
-- **Alineación con G4 (Pantalla HUB75):** La memoria de video se organiza en **2 bancos de $2048 \times 3$ bits** (RGB de $3$ bits = $8$ colores, $1.5\text{ KB}$ en total) y se sincroniza con la bandera **`FRAME`** del registro `hub75_csr` para evitar que el juego dibuje un cuadro nuevo a mitad de un barrido (*tearing*). Como mencioné en la sección anterior, acordé con G4 que esta memoria viva dentro de su propio periférico (`0x0044_4000`) en lugar de duplicarla desde G2 en `0x2000_0000`.
-- **Alineación con G1, G3 y G5 (Controles y Audio):** Los datos del mando inalámbrico (joystick analógico e IMU `BMI160`, leídos por SPI en la FPGA del mando) se transmiten mediante UART a través del puente Bluetooth (ESP32) y llegan al receptor de la consola. El periférico de mandos desarrollado por G1 recibe las tramas, verifica su validez y actualiza directamente los registros `JOY1_DATA` (`0x0047_0000`), `JOY2_DATA` (`0x0047_0004`) y `STATUS` (`0x0047_0008`). El procesador consulta estos registros mediante el bus del sistema, sin utilizar posiciones reservadas en la BRAM para almacenar los estados de los controles. Por su parte, el audio se genera por hardware mediante el protocolo I2S hacia el DAC `MAX98357A`.
+- **Reloj maestro único ($27\text{ MHz}$):** Todo el SoC corre con el mismo oscilador base de $27\text{ MHz}$ ($T_{\text{clk}} \approx 37.04\text{ ns}$). Trabajar en un solo dominio de reloj evita diseñar circuitos de cruce de dominios de reloj (*Clock Domain Crossing* o CDC) y FIFOs asíncronas para prevenir metaestabilidad; cualquier lectura o escritura entre módulos queda sincronizada en el mismo flanco.
+- **Bus estándar del curso:** Todos los periféricos implementan exactamente la misma interfaz síncrona (`clk`, `rst`, `cs`, `addr`, `rd`, `wmask`, `d_in`, `d_out`). Así puedo conectar mi controlador Flash SPI al decodificador principal del FemtoRV32 (`chip_select.v`) de la misma forma que G3, G4 o G5 conectan los suyos.
+- **Alineación con G4 (Pantalla HUB75):** La memoria de video se organiza en **2 bancos de $2048 \times 3$ bits** (RGB de $3$ bits = $8$ colores, $1.5\text{ KB}$ en total) y se sincroniza con la bandera **`FRAME`** (`0x0044_0010`) del controlador de G4 para evitar cortes visuales (*tearing*). Como mencioné en la sección anterior, acordé con G4 que esta memoria viva dentro de su propio periférico (`0x0044_4000` – `0x0044_7FFC`) en lugar de duplicarla desde G2 en `0x2000_0000`.
+- **Alineación con G1, G3 y G5 (Controles, IMU y Audio):** Los datos del mando inalámbrico (joystick analógico e IMU `BMI160`, leídos por SPI en la FPGA del mando) se transmiten mediante UART a través del puente Bluetooth (ESP32) hacia la consola. El periférico de mandos acordado con **G1 y G5** recibe las tramas de $8$ bytes (cabecera `0xAA`), verifica su integridad y actualiza por hardware los registros `JOY1_DATA` (`0x0047_0000`), `JOY2_DATA` (`0x0047_0004`) y `STATUS` (`0x0047_0008`), dejando libre la región `0x0042` para el multiplicador del SoC y sin ocupar posiciones dentro de la BRAM. Por su parte, la IMU local de consola de **G3** ocupa `0x0046` y el audio de **G5** se genera por hardware mediante I2S (`0x0043`) hacia el DAC `MAX98357A`.
 - **Recursos de juego (G6):** El almacenamiento está pensado para activos genéricos de juegos arcade retro (*sprites* 2D, mapas de nivel, fuentes y puntajes máximos), de modo que el hardware de memoria no dependa de un solo juego específico.
 
 ### 2.2 Mapa de Memoria Unificado del SoC (FemtoRV32)
 
-En una arquitectura con **E/S mapeada en memoria (MMIO)**, el procesador no necesita instrucciones especiales para hablar con la Flash, el audio o la pantalla; simplemente lee y escribe direcciones de memoria como si fueran variables en RAM.
+En una arquitectura con **E/S mapeada en memoria (MMIO)**, el procesador no necesita instrucciones especiales para comunicarse con la Flash, el audio o la pantalla; simplemente lee y escribe direcciones de memoria como si fueran variables en RAM.
 
-Para que la decodificación de direcciones consuma la menor cantidad posible de lógica (LUTs) en la FPGA, seleccionamos cada periférico mirando únicamente los $16$ bits superiores de la dirección (`mem_addr[31:16]`). Esto divide el espacio en bloques limpios de $64\text{ KB}$: al decodificador le basta comparar un prefijo fijo (por ejemplo, `0x0045` para mi controlador SPI) para activar la señal `cs` (*chip select*) correspondiente.
+Para que el decodificador `chip_select.v` consuma la menor cantidad posible de lógica (LUTs) en la FPGA, seleccionamos cada periférico evaluando únicamente los $16$ bits superiores de la dirección (`mem_addr[31:16]`). Esto divide el espacio en bloques limpios de $64\text{ KB}$: al decodificador le basta comparar un prefijo fijo (por ejemplo, `0x0045` para mi controlador SPI) para activar la señal `cs` (*chip select*) correspondiente.
 
 | Rango de Direcciones | Tamaño | Subgrupo | Periférico / Región | Descripción de Acceso |
 | :--- | :---: | :---: | :--- | :--- |
-| `0x0000_0000` – `0x0000_7FFF` | $32\text{ KB}$ | **G2 / G6** | `BRAM_PROG_DATA` | Memoria principal de instrucciones y datos del FemtoRV32 (`.text`, `.data`, `.bss` y *stack*). No reserva posiciones para los controles, ya que estos se gestionan mediante el periférico de mandos mapeado en MMIO (`0x0047_0000`–`0x0047_000B`). |
-| `0x0047_0000` – `0x0047_000B` | $12\text{ B}$ | **G1** | `PERIF_MANDOS` | Periférico de controles. Incluye los registros `JOY1_DATA`, `JOY2_DATA` y `STATUS`, de 32 bits cada uno. |
-| `0x0043_0000` – `0x0043_000C` | $16\text{ B}$ | **G5** | `AUDIO_I2S_CTRL` | Registros `FREQ`, `VOL` y `CONTROL` para el generador de audio I2S (`MAX98357A`). |
-| `0x0044_0000` – `0x0044_4FFF` | $20\text{ B}$ (CSR) + $1.5\text{ KB}$ (FB) | **G4** | `HUB75_CTRL` | Registros de control y estado (`0x0044_0000`, incluye bandera `FRAME`) y memoria de video interna (`0x0044_4000`, $4,096$ píxeles en 2 bancos de $2048 \times 3$ bits). |
+| `0x0000_0000` – `0x0000_7FFF` | $32\text{ KB}$ | **G2 / G6** | `BRAM_PROG_DATA` | Memoria principal de instrucciones y datos del FemtoRV32 (`.text`, `.data`, `.bss` y *stack*). No reserva posiciones para los controles. |
+| `0x0040_0000` – `0x0040_000C` | $16\text{ B}$ | **Sistema** | `UART_DEBUG` | Interfaz serie UART base del SoC para comunicación y depuración con el PC. |
+| `0x0041_0000` – `0x0041_000C` | $16\text{ B}$ | **Sistema** | `GPIO_CTRL` | Puerto de propósito general y lectura de botones físicos de la placa (`0x0041_0008`). |
+| `0x0042_0000` – `0x0042_000C` | $16\text{ B}$ | **Sistema** | `MULT_HW` | Acelerador hardware de multiplicación del SoC (`rv32i`). |
+| `0x0043_0000` – `0x0043_000C` | $16\text{ B}$ | **G5** | `AUDIO_I2S_CTRL` | Registros `FREQ` (`0x00`), `VOL` (`0x04`) y `CONTROL` (`0x08`) para el generador de audio I2S (`MAX98357A`). |
+| `0x0044_0000` – `0x0044_7FFF` | $20\text{ B}$ (CSR) + $1.5\text{ KB}$ (FB) | **G4** | `HUB75_CTRL` | Registros de control (`0x0044_0000`), bandera `FRAME` (`0x0044_0010`) y memoria de video interna (`0x0044_4000`–`0x0044_7FFC`, $4,096$ píxeles en 2 bancos de $2048 \times 3$ bits). |
 | `0x0045_0000` – `0x0045_000C` | $16\text{ B}$ | **G2** | `SPI_FLASH_CTRL` | Registros MMIO de mi controlador Flash SPI `W25Q64JV` (`CTRL_STAT`, `CMD_ADDR`, `TX_DATA`, `RX_DATA`). |
+| `0x0046_0000` – `0x0046_000C` | $16\text{ B}$ | **G3** | `IMU_CTRL` | Registros de control y lectura del sensor inercial `BMI160`. |
+| `0x0047_0000` – `0x0047_000B` | $12\text{ B}$ | **G1 / G5** | `PERIF_MANDOS` | Registros de $32$ bits `JOY1_DATA` (`0x00`), `JOY2_DATA` (`0x04`) y `STATUS` (`0x08`). |
 
 **¿Por qué los periféricos ocupan $16\text{ B}$ (`0x00` a `0x0C`)?**
 El FemtoRV32 es un procesador de $32$ bits, por lo que sus accesos nativos están alineados a palabras de $4$ bytes. Al asignar $16\text{ B}$ por periférico, dispongo exactamente de $4$ registros de $32$ bits (`0x00`, `0x04`, `0x08` y `0x0C`), suficientes para separar control/estado, comandos/direcciones y datos de transmisión/recepción sin desperdiciar lógica en decodificadores internos grandes.
@@ -102,8 +110,8 @@ En el siguiente diagrama muestro cómo se mueven los datos desde la memoria Flas
 
 | Tarea del Sistema | Dominio | Disparo / Sincronización | Flujo de Entrada $\rightarrow$ Salida |
 | :--- | :---: | :--- | :--- |
-| **Almacenamiento SPI (`Storage`)** | **HW (HDL - G2)** | Escritura en `SPI_CTRL_STAT.start` (`0x0045_0000`) | Flash `W25Q64JV` (`MISO`) $\rightarrow$ Registro `SPI_RX_DATA` hacia el CPU. |
-| **Recepción de Controles (`Input`)** | **HW + SW (G1/G2/G6)** | Trama UART recibida | Mando inalámbrico (Joystick + `BMI160`) $\rightarrow$ Receptor UART y periférico de mandos G1 $\rightarrow$ Registros `JOY1_DATA`, `JOY2_DATA` y `STATUS` (MMIO: `0x0047_0000`–`0x0047_000B`) $\rightarrow$ Lectura directa por el procesador. |
+| **Almacenamiento SPI (`Storage`)** | **HW (HDL - G2)** | Escritura en `SPI_CTRL_STAT.start` (`0x0045_0000`) | Flash `W25Q64JV` (`MISO`) $\rightarrow$ Registro `SPI_RX_DATA` (`0x0045_000C`) hacia el CPU. |
+| **Recepción de Controles (`Input`)** | **HW + SW (G1/G5/G6)** | Trama UART recibida (`0xAA`) | Mando inalámbrico (Joystick + `BMI160`) $\rightarrow$ Receptor UART y periférico de mandos (G1/G5) $\rightarrow$ Registros `JOY1_DATA`, `JOY2_DATA` y `STATUS` (`0x0047_0000`–`0x0047_000B`) $\rightarrow$ Lectura directa por el procesador. |
 | **Lógica de Juego (`Game Logic`)** | **SW (C - G6)** | Bucle principal + bandera `FRAME` | Estado de controles y *sprites* $\rightarrow$ Actualización de coordenadas, colisiones y escritura de píxeles en `0x0044_4000`. |
 | **Barrido de Video (`Video`)** | **HW (HDL - G4)** | Continuo a $27\text{ MHz}$ ($T_{\text{fila}} = 46.12~\mu\text{s}$) | Lectura síncrona Puerto B de BSRAM interna de G4 ($2048 \times 3$) $\rightarrow$ $14$ líneas paralelas HUB75 ($\approx 678\text{ Hz}$). |
 
@@ -112,20 +120,16 @@ Las tareas con tiempos estrictos y repetitivos —como generar el reloj SPI a $3
 
 ---
 
-## 3. Diseño del Controlador de Memoria Flash SPI (Metodología FSMD)
-
-Para diseñar el controlador maestro SPI en Modo 0 (`spi_flash_controller.v`), apliqué la metodología **FSMD** (*Finite State Machine with Datapath*), dividiendo el hardware en dos partes bien diferenciadas: una **Unidad de Control** (que decide en qué etapa de la transacción nos encontramos) y un **Camino de Datos** (que almacena, desplaza y cuenta los bits y bytes). Elegí esta separación porque evita mezclar contadores y registros de desplazamiento dentro de la máquina de estados; así, si necesito cambiar la longitud de una trama o ajustar la frecuencia del reloj SPI, modifico el camino de datos sin alterar la lógica de estados.
-
 ### 3.1 Diagrama de Caja Negra y Especificación de Interfaz
 
-La caja negra representa mi periférico sintetizable dentro de la FPGA, actuando como puente entre el bus interno del procesador **FemtoRV32** (izquierda) y las $4$ líneas físicas que van hacia la memoria externa **Winbond `W25Q64JV`** (derecha):
+La caja negra representa mi periférico sintetizable dentro de la FPGA (`peripheral_spi_flash.v`), actuando como puente entre el bus interno del procesador **FemtoRV32** (izquierda) y las $4$ líneas físicas que van hacia la memoria externa **Winbond `W25Q64JV`** (derecha):
 
 ![Diagrama de Caja Negra del Controlador Flash SPI](img/caja_negra_spi_g2.drawio.svg)
 
 #### Características de la Interfaz
 
 - **Rol en el sistema:** Funciona como esclavo en el bus MMIO del procesador y como maestro SPI frente a la memoria Flash externa.
-- **Protocolo externo:** SPI síncrono **Modo 0** ($\text{CPOL} = 0$, $\text{CPHA} = 0$), transmitiendo siempre el bit más significativo primero sobre $4$ líneas físicas unidireccionales.
+- **Protocolo externo:** SPI síncrono **Modo 0** ($\text{CPOL} = 0$, $\text{CPHA} = 0$), transmitiendo siempre el bit más significativo primero (*MSB-first*) sobre $4$ líneas físicas unidireccionales.
 - **Reloj y reinicio:** Todo el módulo opera de forma síncrona con el reloj maestro del SoC (`clk = 27 MHz`) y cuenta con un reinicio síncrono activo en alto (`rst`).
 - **Sincronización con el procesador:** Expone las banderas `busy` y `done` en su registro de estado para que el software sepa cuándo terminó una transferencia o cuándo puede encadenar lecturas continuas usando `cs_hold`.
 
@@ -135,12 +139,12 @@ La caja negra representa mi periférico sintetizable dentro de la FPGA, actuando
 | :--- | :---: | :---: | :--- | :--- |
 | `clk` | Entrada | $1$ bit | Bus SoC | Reloj maestro unificado del sistema ($27\text{ MHz}$). |
 | `rst` | Entrada | $1$ bit | Bus SoC | Reinicio síncrono activo en alto (`1` lleva tanto la FSM como el camino de datos a `IDLE`). |
-| `cs` | Entrada | $1$ bit | Bus SoC | Selección de periférico activada por el decodificador MMIO para la región `0x0045_xxxx`. |
-| `addr` | Entrada | $4$ bits | Bus SoC | Desplazamiento de dirección interna para seleccionar uno de los $4$ registros del controlador. |
-| `rd` | Entrada | $1$ bit | Bus SoC | Habilitación de lectura desde el procesador FemtoRV32. |
-| `wr` | Entrada | $1$ bit | Bus SoC | Habilitación de escritura desde el procesador FemtoRV32. |
+| `cs` | Entrada | $1$ bit | Bus SoC | Selección de periférico activada por el decodificador MMIO (`cs[5]`) para la región `0x0045_xxxx`. |
+| `addr` | Entrada | $32$ bits | Bus SoC | Bus de direcciones del CPU (`addr[15:0]` selecciona el registro interno `0x0000`–`0x000C`). |
+| `rd` | Entrada | $1$ bit | Bus SoC | Habilitación de lectura desde el procesador FemtoRV32 (`mem_rstrb`). |
+| `wmask` | Entrada | $4$ bits | Bus SoC | Máscara de escritura por byte desde el procesador (`|wmask` habilita escritura de palabra). |
 | `d_in` | Entrada | $32$ bits | Bus SoC | Bus de datos de entrada desde el CPU (código de operación SPI, dirección de $24$ bits y dato a transmitir). |
-| `d_out` | Salida | $32$ bits | Bus SoC | Bus de datos de salida hacia el CPU (último byte leído de la Flash y banderas `busy`/`done`). |
+| `d_out` | Salida | $32$ bits | Bus SoC | Bus de datos de salida hacia el CPU (registrado en el flanco de `cs && rd`; entrega dato leído y banderas). |
 | `spi_cs_n` | Salida | $1$ bit | Flash SPI | Selección de chip hacia la `W25Q64JV` (activo en bajo durante toda la transacción). |
 | `spi_sclk` | Salida | $1$ bit | Flash SPI | Reloj serie generado internamente para sincronizar los bits en `MOSI` y `MISO`. |
 | `spi_mosi` | Salida | $1$ bit | Flash SPI | Salida serie hacia el pin `DI` de la Flash (envía códigos de operación, direcciones y datos). |
@@ -150,28 +154,30 @@ La caja negra representa mi periférico sintetizable dentro de la FPGA, actuando
 
 ### 3.2 Diagrama de Bloques Control / Camino de Datos y Condiciones de Diseño
 
-Internamente estructuré el controlador en cuatro bloques síncronos gobernados por el reloj único `clk` ($27\text{ MHz}$): la interfaz de registros MMIO (`spi_mmio_regs`), el generador de pulsos de habilitación (`spi_tick_gen`), la unidad de control (`spi_fsm_control`) y el camino de datos (`spi_datapath`):
+Internamente estructuré el periférico en una jerarquía síncrona gobernada por el reloj único `clk` ($27\text{ MHz}$): el adaptador de bus `peripheral_spi_flash` (compuesto por el decodificador local `peripheral_spi_flash_addr_decoder` y el banco de registros `peripheral_spi_flash_register_control`) y el núcleo SPI `spi_flash_controller` (dividido en generador de pulsos `spi_tick_gen`, unidad de control `spi_fsm_control` y camino de datos `spi_datapath`):
 
 ![Diagrama de Bloques Control y Datapath del Controlador SPI](img/bloques_control_datapath_spi_g2.drawio.svg)
 
-#### Mapa de Registros Internos (`spi_mmio_regs` — Base `0x0045_0000`)
+#### Mapa de Registros Internos (`peripheral_spi_flash_register_control` — Base `0x0045_0000`)
 
-Decidí distribuir la interfaz hacia el software en cuatro registros de $32$ bits para separar el control de los datos y evitar escrituras accidentales mientras hay una transmisión en curso:
+Decidí distribuir la interfaz hacia el software en cuatro registros de $32$ bits para separar el control de los datos y proteger los parámetros mientras hay una transmisión en curso:
 
 | Desplazamiento | Nombre | Acceso | Campos de Bits | Descripción Funcional |
 | :---: | :--- | :---: | :--- | :--- |
-| `0x00` | `SPI_CTRL_STAT` | `R/W` | `[0]` `start` (pulso de $1$ ciclo)<br>`[1]` `cs_hold` (`R/W`)<br>`[8]` `busy` (`R`)<br>`[9]` `done` (`R`) | Inicia la transacción (`start`), mantiene `spi_cs_n` en bajo para lecturas continuas (`cs_hold`) y reporta el estado actual al procesador. |
-| `0x04` | `SPI_CMD_ADDR` | `R/W` | `[31:24]` `cmd[7:0]`<br>`[23:0]` `addr[23:0]` | Código de operación SPI (`0x03` lectura, `0x06` habilitar escritura, `0x02` programar página, `0x20` borrar sector) y dirección física de $24$ bits. |
-| `0x08` | `SPI_TX_DATA` | `R/W` | `[7:0]` `tx_data[7:0]` | Byte de datos a enviar hacia la memoria Flash en operaciones de escritura. |
+| `0x00` | `SPI_CTRL_STAT` | `R/W` | `[0]` `start` (`W1P`, solo si `busy = 0`)<br>`[1]` `cs_hold` (`R/W`)<br>`[8]` `busy` (`R`)<br>`[9]` `done` (`R`, retenido) | Inicia la transacción (`start`), mantiene `spi_cs_n` en bajo para lecturas continuas (`cs_hold`) y reporta el estado actual al procesador. |
+| `0x04` | `SPI_CMD_ADDR` | `R/W` | `[31:24]` `cmd[7:0]`<br>`[23:0]` `addr[23:0]` | Código de operación SPI (`0x03` lectura, `0x05` leer estado, `0x06` habilitar escritura, `0x02` programar página, `0x20` borrar sector) y dirección física de $24$ bits. Escritura bloqueada si `busy = 1`. |
+| `0x08` | `SPI_TX_DATA` | `R/W` | `[7:0]` `tx_data[7:0]` | Byte de datos a enviar hacia la memoria Flash en operaciones de escritura. Escritura bloqueada si `busy = 1`. |
 | `0x0C` | `SPI_RX_DATA` | `R` | `[7:0]` `rx_data[7:0]` | Último byte capturado desde `spi_miso` una vez se activa la bandera `done`. |
 
 #### Condiciones y Justificación del Diseño Interno
 
 1. **Sincronizador de doble flip-flop en `spi_miso` (`2-FF`):** Como `spi_miso` proviene de un chip externo y sufre retardos físicos en las pistas de la tarjeta, no es síncrona con el reloj interno de la FPGA. Por eso la paso por dos flip-flops en cascada (`miso_sync`) muestreados a $27\text{ MHz}$ antes de entrar al registro de desplazamiento, eliminando el riesgo de metaestabilidad.
-2. **Pulso de habilitación (`sclk_tick`) en lugar de un reloj dividido:** En diseño sobre FPGA, dividir un reloj usando lógica combinacional genera sesgos (*skew*) y crea un segundo dominio de reloj difícil de analizar en la síntesis. Para evitarlo, `spi_tick_gen` funciona como un contador que genera un **pulso de habilitación de 1 ciclo de `clk`** cada $N = 4$ ciclos del oscilador base. De esta forma, todos los registros siguen trabajando bajo el mismo flanco de `27 MHz`.
-3. **Salidas físicas registradas:** Las señales `spi_cs_n`, `spi_sclk` y `spi_mosi` salen directamente de registros síncronos (flip-flops) y no de puertas lógicas combinacionales. Esto garantiza que no aparezcan pulsos espurios (*glitches*) en los pines físicos que puedan confundir a la Flash con un flanco de reloj falso.
+2. **Pulso de habilitación (`sclk_tick`) en lugar de un reloj dividido:** En diseño sobre FPGA, dividir un reloj usando lógica combinacional genera sesgos (*skew*) y crea un segundo dominio de reloj difícil de analizar en la síntesis. Para evitarlo, `spi_tick_gen` funciona como un contador que genera un **pulso de habilitación de 1 ciclo de `clk`** cada `TICK_DIV = 4` ciclos del oscilador base. De esta forma, todos los registros siguen trabajando bajo el mismo flanco de `27 MHz`.
+3. **Protección de escritura y enmascaramiento de estado en lectura:** Las escrituras sobre `SPI_CMD_ADDR` y `SPI_TX_DATA` se bloquean por hardware mientras `busy = 1` para evitar corromper una trama en curso. Además, en el ciclo exacto en que se dispara `start = 1`, la lectura de `SPI_CTRL_STAT` enmascara el estado (`busy_rd = busy | start`, `done_rd = done & ~start`) para que el procesador nunca lea por error el `done = 1` de la transacción anterior antes de que la FSM pase a `LOAD_CMD`.
+4. **Salidas físicas registradas:** Las señales `spi_cs_n`, `spi_sclk` y `spi_mosi` salen directamente de registros síncronos (flip-flops) y no de puertas lógicas combinacionales, evitando pulsos espurios (*glitches*) en los pines físicos hacia la memoria.
 
----
+_____ 
+
 
 ### 3.3 Diagrama de Tiempos SPI Modo 0 y Análisis Temporal
 
@@ -222,9 +228,9 @@ En el diagrama de flujo comportamental clasifiqué cada operación según el blo
 
 Para que el controlador sea realmente práctico desde el software en C, incorporé tres decisiones de diseño clave:
 
-- **Longitud de trama dinámica (`byte_done`):** No todas las operaciones de la Flash miden lo mismo. Si usara un contador fijo de $5$ bytes, no podría enviar comandos de $1$ byte como `0x06` (*Write Enable*) sin enviar $4$ bytes basura adicionales. Por eso, al iniciar la transacción, el camino de datos decodifica el código de operación (`cmd_reg`) y carga la longitud exacta en un registro interno `len` (`1` byte para `0x06`, `4` bytes para `0x20` y `5` bytes para `0x03`/`0x02`). La bandera `byte_done` se activa dinámicamente cuando `byte_cnt` alcanza `len - 1`.
+- **Longitud de trama dinámica (`byte_done`):** No todas las operaciones de la Flash miden lo mismo. Si usara un contador fijo de $5$ bytes, no podría enviar comandos de $1$ byte como `0x06` (*Write Enable*) ni consultar el registro de estado de $2$ bytes (`0x05`) sin enviar bytes basura adicionales. Por eso, al iniciar la transacción, el camino de datos decodifica el código de operación (`cmd_reg`) y carga la longitud exacta en un registro interno `len`: `1` byte para `0x06` (o bytes consecutivos en ráfaga), `2` bytes para `0x05` (*Read Status Register-1*), `4` bytes para `0x20` (*Sector Erase*) y `5` bytes para `0x03` (*Read Data*) o `0x02` (*Page Program*). La bandera `byte_done` se activa dinámicamente cuando `byte_cnt` alcanza `len - 1`.
 - **Retención de la bandera `done`:** Si `done` fuera un pulso de un solo ciclo de reloj ($37.04\text{ ns}$), el procesador FemtoRV32 —que tarda varios ciclos en ejecutar cada instrucción de lectura por bus— casi nunca alcanzaría a verlo. Por esa razón, diseñé `done` como una bandera síncrona retenida en registro: se pone en `1` al finalizar el estado `STOP` y se mantiene así hasta que el CPU limpia la condición iniciando una nueva transferencia con `start = 1` (o aplicando `rst = 1`).
-- **Gestión de transferencias múltiples (`cs_hold`):** El bit `cs_hold` permite mantener `spi_cs_n` en bajo al terminar un byte para seguir leyendo direcciones consecutivas aprovechando el autoincremento interno de la `W25Q64JV`. Sin embargo, hay que tener en cuenta una restricción física del chip: **si se libera `spi_cs_n` (sube a `1`), la memoria reinicia su máquina interna**, por lo que para volver a leer es obligatorio enviar de nuevo el comando `0x03` y los $3$ bytes de dirección.
+- **Gestión de transferencias múltiples (`cs_hold`):** El bit `cs_hold` permite mantener `spi_cs_n` en bajo al terminar una transacción para seguir leyendo direcciones consecutivas en bloques de $1$ byte (`len = 1`) aprovechando el autoincremento interno de la `W25Q64JV`. Sin embargo, hay que tener en cuenta una restricción física del chip: **si se libera `spi_cs_n` (sube a `1`), la memoria reinicia su máquina interna**, por lo que para iniciar otra lectura es obligatorio enviar de nuevo el comando `0x03` y los $3$ bytes de dirección.
 
 ---
 
@@ -262,90 +268,82 @@ Con base en la separación FSMD, implementé una **Máquina de Estados Finitos (
   - `bit_done = (bit_cnt == 3'd7)`
   - `byte_done = (byte_cnt == len - 3'd1)`
 - **Decodificación dinámica de longitud (`len` según `cmd`):**
-  - `0x06` (*Write Enable*) $\rightarrow$ `len = 1` ($1$ byte).
+  - `0x06` (*Write Enable*) $\rightarrow$ `len = 1` ($1$ byte de comando).
+  - `0x05` (*Read Status Register-1*) $\rightarrow$ `len = 2` ($1$ byte comando + $1$ byte de estado).
   - `0x20` (*Sector Erase*) $\rightarrow$ `len = 4` ($1$ byte comando + $3$ bytes dirección).
   - `0x03` (*Read Data*) / `0x02` (*Page Program*) $\rightarrow$ `len = 5` ($1$ byte comando + $3$ bytes dirección + $1$ byte dato).
+  - `default` (p. ej. `0x00` en ráfaga continua con `cs_hold = 1`) $\rightarrow$ `len = 1` ($1$ byte adicional).
 - **Multiplexor de siguiente byte (`next_byte` según `byte_cnt`):**
   - `byte_cnt == 0` $\rightarrow$ `addr_reg[23:16]`
   - `byte_cnt == 1` $\rightarrow$ `addr_reg[15:8]`
   - `byte_cnt == 2` $\rightarrow$ `addr_reg[7:0]`
-  - `byte_cnt >= 3` $\rightarrow$ `tx_reg` (en lectura `0x03` envía `8'h00` como byte de relleno para generar los pulsos de reloj).
+  - `byte_cnt >= 3` $\rightarrow$ `(cmd_reg == 8'h03) ? 8'h00 : tx_reg` (en lectura `0x03`, el hardware inyecta automáticamente `8'h00` como byte de relleno para generar los pulsos de `SCLK`).
+  
 
-----
-## 4. Inferencia y Manejo de BRAM de Doble Puerto
+## 4. Inferencia y Manejo de BRAM de Programa y Datos (`BRAM_PROG_DATA`)
 
-Para que el procesador **FemtoRV32** pueda dibujar nuevos píxeles mientras el controlador de video (**G4**) lee continuamente la imagen para refrescar el panel LED $64 \times 64$ en modo de barrido $1/32$, necesito que ambos módulos accedan a la memoria al mismo tiempo sin bloquearse ni generar colisiones.
+En una arquitectura **Von Neumann** como la del procesador **FemtoRV32**, las instrucciones del programa en C (`.text`), las constantes (`.rodata`), las variables globales (`.data`, `.bss`) y la pila (*stack*) comparten el mismo espacio de memoria principal. Para que el CPU ejecute código y acceda a variables sin estados de espera ni consumo de lógica combinacional, diseñé la memoria principal **`BRAM_PROG_DATA`** sobre los bloques **BSRAM** internos de la FPGA Gowin GW1NR-9.
 
-Si utilizara una memoria de puerto único (*Single-Port*), el procesador y el controlador de pantalla tendrían que turnarse el bus mediante un árbitro, lo que detendría al CPU o provocaría parpadeos en los LEDs. Para evitarlo, diseñé el almacenamiento de video usando **dos bancos independientes de BSRAM de doble puerto simple (`SDPB`)**, cada uno de $2048 \times 3$ bits ($1.5\text{ KB}$ útiles en total, ocupando $2$ bloques físicos de la FPGA). Con esta configuración, el **Puerto A** queda dedicado exclusivamente a las escrituras del procesador y el **Puerto B** a las lecturas del barrido de video.
+*(Nota de arquitectura: como acordé en las secciones 1.2 y 2.1, la memoria de video de $1.5\text{ KB}$ quedó instanciada directamente dentro del periférico HUB75 de G4 en `0x0044_4000`, y los registros de los controles quedaron en el periférico MMIO `0x0047_0000`–`0x0047_0008` de G1/G5. Por ello, esta BRAM de $32\text{ KB}$ queda dedicada de forma exclusiva al firmware del juego).*
 
-![Arquitectura de BRAM Dual-Port Alineada con G4](img/bram_dual_port_g2.drawio.svg)
+![Arquitectura de BRAM de Programa y Datos](img/bram_prog_data_g2.drawio.svg)
 
-### 4.1 Partición Física de Bancos (`0x2000_0000` – `0x2000_3FFF`)
+### 4.1 Organización Física y Direccionamiento (`0x0000_0000` – `0x0000_7FFF`)
 
-Aunque los datos reales de la imagen ocupan $1.5\text{ KB}$, el rango de direcciones asignado en el bus MMIO abarca **$16\text{ KB}$** ($4,096$ palabras de $32$ bits). Tomé esta decisión para que cada píxel tenga su propia dirección alineada a palabra de $32$ bits (`addr_a[13:2]` como índice lineal de $0$ a $4,095$). De esta forma, el código del juego en C puede escribir directamente sobre un arreglo lineal sin gastar ciclos de reloj empaquetando varios píxeles dentro de una misma palabra con desplazamientos y máscaras de bits. En hardware, simplemente conecto los $3$ bits menos significativos del bus de datos (`din_a[2:0]`, correspondientes a `{R, G, B}`) y descarto los $29$ bits superiores sin gastar lógica adicional.
+| Parámetro Técnico | Especificación | Justificación de Diseño |
+| :--- | :--- | :--- |
+| **Rango de direcciones** | `0x0000_0000` – `0x0000_7FFF` ($32\text{ KB}$) | Cubre el mapa base asignado a la RAM por el enlazador (`linker.ld`) de G6, dejando aún $8$ bloques BSRAM libres en la FPGA. |
+| **Geometría lógica** | $8,192 \times 32$ bits | Alineada al ancho de palabra nativo de $32$ bits del bus del FemtoRV32 (`RV32I`). |
+| **Recursos físicos FPGA** | $16$ bloques BSRAM ($18\text{ Kbit}$ c/u) | Cada bloque aporta $2\text{ KB}$ útiles sin bits de paridad ($16 \times 2\text{ KB} = 32\text{ KB}$), organizados en $4$ columnas de bytes independientes (`[7:0]`, `[15:8]`, `[23:16]`, `[31:24]`). |
+| **Indexación de palabra** | `mem_addr[14:2]` ($13$ bits) | Descarta los $2$ bits menos significativos (`[1:0]`, desplazamiento dentro de la palabra de $4$ bytes) y selecciona directamente una de las $8,192$ palabras sin comparadores adicionales. |
+| **Granularidad de escritura** | `wmask[3:0]` ($4$ bits) | Permite ejecutar instrucciones RISC-V de escritura de byte (`sb`), media palabra (`sh`) y palabra completa (`sw`) sin ciclos de lectura-modificación-escritura. |
+| **Latencia de acceso** | $1$ ciclo de reloj ($37.04\text{ ns}$ @ $27\text{ MHz}$) | Lectura y escritura síncronas en el flanco de subida de `clk`, cumpliendo exactamente el protocolo de bus del FemtoRV32 Quark. |
 
-**¿Por qué dividir la memoria en dos bancos si $1.5\text{ KB}$ caben en un solo bloque BSRAM?**
-Un bloque físico de la Gowin GW1NR-9 tiene $18\text{ Kbit}$ ($2\text{ KB}$ útiles), por lo que en teoría podría guardar los $4,096$ píxeles de $3$ bits en un único bloque. Sin embargo, el panel LED $64 \times 64$ con barrido $1/32$ actualiza **dos filas al mismo tiempo** en cada ciclo de reloj: una fila de la mitad superior (filas `0` a `31` por `R1, G1, B1`) y su fila paralela de la mitad inferior (filas `32` a `63` por `R2, G2, B2`). Como un bloque `SDPB` solo tiene un puerto de lectura, no puede entregar dos direcciones distintas en el mismo flanco de reloj. Al dividir la memoria en dos bancos independientes (`fb_upper_ram` y `fb_lower_ram`), ambos reciben en paralelo la misma coordenada `rd_addr_b` y entregan los dos píxeles simultáneamente.
+### 4.2 Plantilla de Inferencia Síncrona en Verilog (Yosys / Gowin BSRAM)
 
-*(Nota de integración: este módulo de referencia se diseñó originalmente sobre el rango base `0x2000_0000` – `0x2000_3FFF` y fue adoptado por G4 dentro de su propio periférico bajo la dirección base `0x0044_4000`).*
+Para mantener la portabilidad en el flujo abierto **Yosys + nextpnr** sin depender de primitivas propietarias del fabricante, describí la memoria siguiendo tres reglas estrictas de inferencia:
 
-| Rango MMIO | Banco Físico BSRAM | Filas del Panel $64 \times 64$ | Geometría | Puerto A (Escritura CPU) | Puerto B (Lectura HUB75 G4) |
-| :--- | :---: | :---: | :---: | :--- | :--- |
-| `0x2000_0000` – `0x2000_1FFF` | `fb_upper_ram` | Filas `0` a `31` (Superior) | $2048 \times 3$ bits ($768\text{ B}$) | `we_upper = cs_fb & wr & ~addr_a[13]`<br>`wr_addr = addr_a[12:2]`, `din = din_a[2:0]` | `rd_addr_b = {row_idx[4:0], col_idx[5:0]}`<br>Salida `rgb1_out[2:0]` → `{R1, G1, B1}` |
-| `0x2000_2000` – `0x2000_3FFF` | `fb_lower_ram` | Filas `32` a `63` (Inferior) | $2048 \times 3$ bits ($768\text{ B}$) | `we_lower = cs_fb & wr & addr_a[13]`<br>`wr_addr = addr_a[12:2]`, `din = din_a[2:0]` | `rd_addr_b = {row_idx[4:0], col_idx[5:0]}`<br>Salida `rgb2_out[2:0]` → `{R2, G2, B2}` |
-
-### 4.2 Plantilla de Inferencia Síncrona en Verilog (Yosys / Gowin `SDPB`)
-
-Para no atar el proyecto a primitivas propietarias del fabricante (`Gowin_SDPB`) y mantener la portabilidad en el flujo abierto **Yosys + nextpnr**, describí las memorias en Verilog comportamental siguiendo tres reglas estrictas de inferencia:
-
-1. **Atributo explícito de bloque (`(* ram_style = "block" *)`):** Le indica directamente al sintetizador que mapee los arreglos sobre bloques BSRAM físicos y no sobre celdas lógicas distribuidas (LUTs), que se agotarían rápidamente con $12,288$ bits.
-2. **Lectura y escritura síncronas al mismo reloj (`posedge clk`):** Las salidas `rgb1_out` y `rgb2_out` se registran en el flanco de subida de `clk`. Si la lectura fuera combinacional (`assign`), Yosys no podría usar la BSRAM física porque los bloques de memoria de Gowin tienen registros de salida obligatorios.
-3. **Sin borrado global por `rst`:** No incluyo un lazo `for` de limpieza dentro del bloque `always`, ya que la memoria BSRAM física no posee una señal de reinicio simultáneo para todas sus celdas; el firmware inicializa la pantalla escribiendo ceros al arrancar.
+1. **Atributo explícito de bloque (`(* ram_style = "block" *)`):** Indica al sintetizador que mapee los $262,144$ bits ($32\text{ KB}$) sobre bloques BSRAM físicos y no sobre flip-flops o LUTs distribuidas.
+2. **Lectura y escritura síncronas al mismo reloj (`posedge clk`):** La salida `d_out` se registra en el flanco de subida de `clk` cuando `cs && rd` está activo, requisito obligatorio para que Yosys infiera los registros de salida nativos de la BSRAM de Gowin.
+3. **Inicialización mediante `$readmemh` y sin borrado por `rst`:** Los bloques BSRAM físicos no tienen una señal de reinicio global para todas sus celdas, por lo que no se incluye un lazo de limpieza con `rst`; el contenido inicial del juego (`firmware.hex`) se carga al generar el *bitstream*.
 
 ```verilog
-module framebuffer_dual_port (
+module bram_prog_data #(
+    parameter integer WORDS     = 8192, // 32 KB = 8,192 palabras de 32 bits
+    parameter         INIT_FILE = ""    // Archivo .hex con el firmware compilado (G6)
+) (
     input  wire        clk,        // Reloj maestro unificado del SoC (27 MHz)
-    // Puerto A: Interfaz de escritura MMIO desde FemtoRV32
-    input  wire        cs_fb,      // Selección región de memoria de video
-    input  wire        wr,         // Habilitación de escritura bus CPU
-    input  wire [13:2] addr_a,     // Índice lineal de píxel (0..4095)
-    input  wire [2:0]  din_a,      // Color RGB de 3 bits {R, G, B}
-    // Puerto B: Interfaz de lectura simultánea hacia Controlador HUB75 (G4)
-    input  wire [10:0] rd_addr_b,  // {row_idx[4:0], col_idx[5:0]} (0..2047)
-    output reg  [2:0]  rgb1_out,   // Píxel mitad superior -> {R1, G1, B1}
-    output reg  [2:0]  rgb2_out    // Píxel mitad inferior -> {R2, G2, B2}
+    input  wire        cs,         // Selección de RAM desde chip_select (0x0000_0000 - 0x0000_7FFF)
+    input  wire        rd,         // Habilitación de lectura (mem_rstrb)
+    input  wire [3:0]  wmask,      // Máscara de escritura por byte (mem_wmask)
+    input  wire [14:2] word_addr,  // Índice de palabra alineado a 32 bits (0..8191)
+    input  wire [31:0] d_in,       // Dato de escritura desde el CPU (mem_wdata)
+    output reg  [31:0] d_out       // Dato de lectura hacia el CPU (latencia = 1 ciclo)
 );
 
-    // Dos bloques BSRAM independientes de 2048 x 3 bits (1.5 KB útiles)
-    (* ram_style = "block" *) reg [2:0] fb_upper_ram [0:2047];
-    (* ram_style = "block" *) reg [2:0] fb_lower_ram [0:2047];
+    // Inferencia en 16 bloques físicos BSRAM de Gowin (2 KB útiles por bloque)
+    (* ram_style = "block" *) reg [31:0] mem [0:WORDS-1];
 
-    // Bit 13 selecciona entre la mitad superior (0) y la mitad inferior (1)
-    wire we_upper = cs_fb & wr & ~addr_a[13];
-    wire we_lower = cs_fb & wr &  addr_a[13];
-
-    // Puerto A: Escritura síncrona desde el procesador FemtoRV32
-    always @(posedge clk) begin
-        if (we_upper)
-            fb_upper_ram[addr_a[12:2]] <= din_a;
-        if (we_lower)
-            fb_lower_ram[addr_a[12:2]] <= din_a;
+    initial begin
+        if (INIT_FILE != "")
+            $readmemh(INIT_FILE, mem);
     end
 
-    // Puerto B: Lectura síncrona de doble fila para el barrido HUB75 (latencia = 1 ciclo)
+    // Escritura granular por byte y lectura síncrona de 1 ciclo
     always @(posedge clk) begin
-        rgb1_out <= fb_upper_ram[rd_addr_b];
-        rgb2_out <= fb_lower_ram[rd_addr_b];
+        if (cs) begin
+            if (wmask[0]) mem[word_addr][7:0]   <= d_in[7:0];
+            if (wmask[1]) mem[word_addr][15:8]  <= d_in[15:8];
+            if (wmask[2]) mem[word_addr] <= d_in;
+            if (wmask[3]) mem[word_addr] <= d_in;
+
+            if (rd)
+                d_out <= mem[word_addr];
+        end
     end
 
 endmodule
-```
 
-### 4.3 Coherencia Temporal con el Controlador HUB75 (G4)
-
-- **Cumplimiento de latencia (`CLK_DIV` $\ge 2$):** Al registrar `rgb1_out` y `rgb2_out` en el flanco de subida de `clk` ($27\text{ MHz}$), el dato queda estable exactamente $1$ ciclo ($37.04\text{ ns}$) después de presentar la dirección `rd_addr_b`. Esto cumple la restricción de temporización de G4 (`CLK_DIV` $\ge 2$), asegurando que el reloj de desplazamiento del panel (`HUB75_CLK`) siempre capture píxeles estables.
-- **Prevención de cortes visuales (*tearing*) con la bandera `FRAME`:** El barrido completo de las $32$ filas tarda $T_{\text{frame}} = 32 \times 46.12~\mu\text{s} \approx 1.48\text{ ms}$ ($\approx 678\text{ Hz}$). Gracias a esta alta tasa de refresco y a que el software consulta el bit `FRAME` de `hub75_csr` antes de dibujar el siguiente cuadro, evitamos cortes visuales o parpadeos sin tener que gastar otros $2$ bloques BSRAM en un doble búfer (*double buffering*).
-----
 ## 5. Protocolos
 
 ### 5.1 Lista de Protocolos Técnicos
@@ -358,8 +356,8 @@ Para integrar el subsistema de memorias con el procesador **FemtoRV32** y los pe
 2. **Bus Periférico Síncrono MMIO:**
    Comunicamos el FemtoRV32 con nuestro controlador Flash a través de una interfaz síncrona mapeada en memoria en la región base `0x0045_0000`, gobernada por el reloj único del SoC ($27\text{ MHz}$). Decidimos usar un pulso de disparo de un solo ciclo (`start`) junto con banderas de estado retenidas (`busy` y `done`) para que el programa en C sincronice las transferencias por consulta de estado (*polling*), evitando añadir controladores de interrupciones en hardware que consumirían celdas lógicas adicionales en la FPGA.
 
-3. **Inferencia de Memoria BSRAM de Doble Puerto (`SDPB`):**
-   Aplicamos reglas estrictas de descripción síncrona en Verilog (`(* ram_style = "block" *)`, lectura y escritura registradas en el flanco de subida de `clk` y ausencia de borrado global por `rst`) para que la herramienta abierta **Yosys** infiera bloques físicos **BSRAM** de la familia Gowin GW1N. De este modo evitamos gastar miles de LUTs en memoria distribuida y mantenemos nuestro código independiente de primitivas propietarias del fabricante.
+3. **Inferencia de Memoria BSRAM Interna (`BRAM_PROG_DATA`):**
+   Aplicamos reglas estrictas de descripción síncrona en Verilog (`(* ram_style = "block" *)`, escritura granular por byte mediante `wmask[3:0]`, lectura registrada en el flanco de subida de `clk` y ausencia de borrado global por `rst`) para que la herramienta abierta **Yosys** infiera $16$ bloques físicos **BSRAM** de la familia Gowin GW1N ($32\text{ KB}$ totales). De este modo evitamos agotar las celdas lógicas (LUTs) de la FPGA y mantenemos el código independiente de primitivas propietarias.
 
 ### 5.2 Preguntas Guía
 
