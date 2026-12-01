@@ -1,9 +1,20 @@
+`timescale 1ns / 1ps
+
 // ============================================================================
 // Módulo: spi_flash_controller.v
 // Descripción: Controlador Maestro SPI Modo 0 (CPOL=0, CPHA=0) bajo metodología
 //              FSMD (Unidad de Control + Camino de Datos) para Flash W25Q64JV.
 // Reloj maestro: 27 MHz | f_SCLK = 3.375 MHz (TICK_DIV = 4)
+//
+// Longitud de trama (len) según opcode JEDEC:
+//   0x06 WREN        -> len = 1 (cmd)
+//   0x05 RDSR        -> len = 2 (cmd + status)
+//   0x20 Sector Erase-> len = 4 (cmd + addr[23:0])
+//   0x03 Read / 0x02 Page Program -> len = 5 (cmd + addr + 1 byte dato)
+//   otro (p.ej. 0x00 en ráfaga con cs_hold) -> len = 1
 // ============================================================================
+
+/* verilator lint_off DECLFILENAME */
 
 module spi_flash_controller #(
     parameter integer TICK_DIV = 4  // Semiperíodo T_half = 4 ciclos @ 27 MHz
@@ -100,13 +111,15 @@ module spi_tick_gen #(
     output reg  sclk_tick
 );
     localparam integer CNT_W = (TICK_DIV <= 2) ? 1 : $clog2(TICK_DIV);
+    localparam [31:0]      LAST_FULL = TICK_DIV - 1;
+    localparam [CNT_W-1:0] LAST_CNT  = LAST_FULL[CNT_W-1:0]; // ancho explícito (evita comparar 2 vs 32 bits)
     reg [CNT_W-1:0] div_cnt;
 
     always @(posedge clk) begin
         if (rst) begin
             div_cnt   <= {CNT_W{1'b0}};
             sclk_tick <= 1'b0;
-        end else if (div_cnt == TICK_DIV - 1) begin
+        end else if (div_cnt == LAST_CNT) begin
             div_cnt   <= {CNT_W{1'b0}};
             sclk_tick <= 1'b1;
         end else begin
@@ -337,7 +350,8 @@ module spi_datapath (
             3'd0:    next_byte = addr_reg[23:16];
             3'd1:    next_byte = addr_reg[15:8];
             3'd2:    next_byte = addr_reg[7:0];
-            default: next_byte = tx_reg;
+            // Lectura 0x03: relleno 8'h00 para generar los pulsos de SCLK
+            default: next_byte = (cmd_reg == 8'h03) ? 8'h00 : tx_reg;
         endcase
     end
 
