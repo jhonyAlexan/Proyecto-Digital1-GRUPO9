@@ -22,3 +22,7 @@ sim: tb_imu.v spi_master.v
 
 clean:
 	rm -f top.json top_pnr.json top.fs *.vvp *.vcd
+
+sim_mando: tb_imu_mando.v imu_mando.v spi_master.v detector_golpe.v
+	iverilog -o sim_mando.vvp spi_master.v detector_golpe.v imu_mando.v tb_imu_mando.v
+	vvp sim_mando.vvp
