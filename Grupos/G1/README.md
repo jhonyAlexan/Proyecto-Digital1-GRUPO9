@@ -6,7 +6,7 @@ Carpeta del equipo G1 dentro del proyecto **Consola de videojuegos sobre FPGA** 
 |---|
 | Juan Felipe Velásquez Jaramillo |
 | Cesar Augusto Jaramillo Fino |
-| Valentina Giraldo Betancourt |
+| Valentina Giraldo Betancourt GitHub: Isabela1099 |
 
 ## Contenido de la carpeta
 
