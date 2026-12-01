@@ -9,7 +9,7 @@ Esta carpeta reúne todo lo que el G1 ha trabajado para la comunicación de los 
 | [`propuesta_fix_minimo/`](propuesta_fix_minimo/) | El código de `Propuesta/` de Cesar **tal cual**, cambiando solo los parámetros que no compilaban (issue #20). Protocolo de pares dirección/valor de 2 bytes. | `Propuesta/rtl/ctrl`, `sim`, `boards` |
 | [`propuesta_corregida/`](propuesta_corregida/) | La propuesta de Cesar llevada a la **trama de 8 bytes del G5**, con escudo, más el periférico `peripheral_mandos` para el SoC (`0x0047`) y los archivos que cambian en el SoC de la consola (`soc_consola/`). Es la versión que funciona con el juego del G6. Tiene su propio README con los cambios archivo por archivo. | corrección del 27-nov |
 | [`mandos_v1/`](mandos_v1/) | Versión `g1_` del periférico (receptor UART, armado de trama, registros), prueba en Tang Nano 9K con LEDs y los programas de las ESP32 (mando y consola) con ESP-NOW. Incluye la variante para **ESP32-C3 Super Mini** (issue #21). | trabajo del 26-nov |
-| [`documentacion/`](documentacion/) | Las etapas de diseño de la guía (A1–A9 de `uart.pdf` y B1–B8 de `uart-riscv.pdf`) para la trama de 8 bytes: caja negra, bloques, tiempos, flujo, ASMD, arquitectura, FSM, testbench, mapa de chip select, pines. Diagramas en `diagramas/` (con sus fuentes), RTL de referencia y bancos de prueba. La versión vieja de 4 bytes está en `anterior_trama_4bytes/`. | `docs_G1` |
+| [`documentacion/`](documentacion/) | RTL de referencia y bancos de prueba de la trama de 8 bytes. La documentación completa del periférico, con las etapas de diseño en orden, está en [`Grupos/G1/mandos/`](../../mandos/README.md). La versión vieja de 4 bytes está en `anterior_trama_4bytes/`. | `docs_G1` |
 | `Makefile` | Corre todas las simulaciones de V2 de una vez. | nuevo |
 
 ## Issue #20: parámetros que no compilaban
@@ -45,20 +45,20 @@ Los programas originales para ESP32 DevKit siguen en `mandos_v1/esp32_mando/` y 
 
 | Programa | Pines |
 | --- | --- |
-| `mandos_v1/esp32c3_mando/esp32c3_mando.ino` | X GPIO0 (ADC1), Y GPIO1 (ADC1), botón GPIO10, golpe del G3 GPIO3 (por confirmar), UART1 con la FPGA del mando RX GPIO20 / TX GPIO21 |
+| [`mandos/esp32/esp32c3_mando/esp32c3_mando.ino`](../../mandos/esp32/esp32c3_mando/esp32c3_mando.ino) (versión vigente; la de `mandos_v1/` es la anterior, con `MODO_PUENTE`) | X GPIO0 (ADC1), Y GPIO1 (ADC1), botón GPIO10, golpe del G3 GPIO3 (solo para la prueba sin FPGA), UART1 con la FPGA del mando RX GPIO20 / TX GPIO21 |
 | `mandos_v1/esp32c3_consola/esp32c3_consola.ino` | UART1 con la FPGA de la consola: TX GPIO21 → `uart_rx_mando`, RX GPIO20 (opcional, para `?`) |
 
 Respuestas propuestas a las preguntas del #21:
 
 - **Tecnología:** ESP-NOW (sobre Wi-Fi). La C3 no tiene Bluetooth clásico y con ESP-NOW una sola ESP32 de la consola recibe a los dos mandos sin emparejar. Son 3 ESP32-C3: dos mandos y una en la consola.
 - **Cómo se distinguen los mandos:** por el byte 1 de la trama (`#define JUGADOR 1` o `2` en cada mando). No hace falta escribir direcciones MAC.
-- **FPGA ↔ ESP32 del mando:** 115200 8N1 por UART1 (GPIO20/21). El programa del mando tiene `MODO_PUENTE`: en `false` la C3 lee el joystick, envía la trama ~30 veces/s y responde a `?` (0x3F) con la última trama; en `true` reenvía por ESP-NOW las tramas válidas que le manda el empaquetador de la FPGA.
+- **FPGA ↔ ESP32 del mando:** 115200 8N1 por UART1 (GPIO20/21). La C3 del mando hace las dos cosas a la vez: responde a `?` (0x3F) con la lectura del joystick en la trama de 8 bytes (ataque en 0) y reenvía por ESP-NOW las tramas válidas que le manda el empaquetador de la FPGA por la misma línea. Un `?` solo cuenta como solicitud fuera de una trama. Con `SIN_FPGA` en `true` la C3 arma y envía la trama ella misma, para probar el enlace sin la FPGA del mando.
 - **Quién empieza:** envío continuo (~30 tramas/s). Si se pierde una trama la corrige la siguiente. La consola también responde a `?` por si el G5 prefiere pedirlas.
 
-## Pendientes (sin confirmar con el G4)
+## Pendientes
 
-- **Pin de la UART de los mandos en la Tang Nano 9K:** se usa el **33** porque el G3 ocupa del 25 al 29 y el G5 el 28, pero el G4 también usa el 33. Se cambia en una sola línea de cada `.cst` (`IO_LOC "uart_mandos" 33;` en `propuesta_corregida/soc_consola/boards/tangnano9k/tangnano9k.cst`, `IO_LOC "uart_rx" 33;` en `boards/tangnano9k/com.cst` y `IO_LOC "uart_rx_mando" 33;` en `mandos_v1/placa/tangnano9k_g1.cst`), sin tocar el RTL.
-- **Reloj 27 MHz (Tang Nano) o 25 MHz (G4):** todo el RTL lo recibe como parámetro (`CLK_HZ` / `CLK_FREQ`, 27 MHz por defecto). El banco de `documentacion/sim` pasa en los dos casos (`make filas` y `make filas25`).
+- **Pin de la UART de los mandos en la Tang Nano 9K (falta confirmar con el G4):** se usa el **33** porque el G3 ocupa del 25 al 29 y el G5 el 28, pero el G4 también usa el 33. Se cambia en una sola línea de cada `.cst` (`IO_LOC "uart_mandos" 33;` en `propuesta_corregida/soc_consola/boards/tangnano9k/tangnano9k.cst`, `IO_LOC "uart_rx" 33;` en `boards/tangnano9k/com.cst` y `IO_LOC "uart_rx_mando" 33;` en `mandos_v1/placa/tangnano9k_g1.cst`), sin tocar el RTL.
+- **Reloj:** se usa solo 27 MHz, el oscilador de la Tang Nano 9K. El RTL lo recibe como parámetro (`CLK_HZ` / `CLK_FREQ`), así que `CPB` y el plazo se calculan solos.
 
 ## Cómo probar
 
@@ -79,6 +79,6 @@ Resultados del 27-nov-2026 (Icarus Verilog 12.0):
 | `make corregida` | mando 26/26, `com.v` OK, periférico 17/17 |
 | `make soc` | SoC completo con FemtoRV 6/6 |
 | `make v1` | 15 OK, 0 fallos |
-| `make docs` | 23/23 a 27 MHz y a 25 MHz, 5/5 mutantes detectados |
+| `make docs` | 23/23 a 27 MHz, 5/5 mutantes detectados |
 
 **No probado todavía:** los programas `.ino` (ni los originales ni los de la C3) no se han compilado ni cargado en una ESP32, y nada se ha probado en la placa real. Falta place & route con el pin definitivo.
