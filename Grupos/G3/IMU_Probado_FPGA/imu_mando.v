@@ -1,3 +1,4 @@
+//Modulo preliminar adaptado a las peticiones o issue del G5
 module imu_mando #(
     parameter integer CLK_FREQ = 27_000_000
 )(
