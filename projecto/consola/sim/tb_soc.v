@@ -15,6 +15,7 @@
 //                  también termina si la UART lleva 100 000 ciclos sin enviar nada.
 //   +vcd           guarda formas de onda en build/tb_soc.vcd (primeros ciclos)
 //   +botones=N     valor de los pulsadores, por ejemplo +botones=1
+//   +mandos        envía por RX_MANDOS una trama de cada jugador (para PROG=mandos)
 // =============================================================================
 `timescale 1ns / 1ns
 
@@ -28,19 +29,22 @@ module tb_soc;
   reg        clk = 0;
   reg        resetn = 0;
   reg  [3:0] botones = 0;
+  reg        rx_mandos = 1;  // UART de los mandos: 1 = reposo
   wire       txd;
   wire [7:0] leds_ext;
   wire       led;
 
   SOC #(
       .CLK_FREQ(CLK_FREQ),
-      .BAUD    (BAUD)
+      .BAUD    (BAUD),
+      .BAUD_MANDOS(BAUD)       // mandos también rápidos en simulación
   ) uut (
       .clk     (clk),
       .resetn  (resetn),
       .LEDS    (led),
       .RXD     (1'b1),       // nadie le envía datos al SoC
       .TXD     (txd),
+      .RX_MANDOS(rx_mandos),
       .BOTONES (botones),
       .LEDS_EXT(leds_ext)
   );
@@ -71,6 +75,35 @@ module tb_soc;
     $fflush;
     caracteres = caracteres + 1;
     ultimo = ciclo;
+  end
+
+  // ------------------------------------- ESP32 de la consola (mandos G1) ---
+  // Envía tramas de 8 bytes [0xAA, jugador, secuencia, X, Y, shield, punch, XOR]
+  // a la misma velocidad que la UART del SoC en simulación.
+  task mandos_byte(input [7:0] b);
+    integer k;
+    begin
+      rx_mandos = 0;                 repeat (BIT_CICLOS) @(posedge clk);
+      for (k = 0; k < 8; k = k + 1) begin
+        rx_mandos = b[k];            repeat (BIT_CICLOS) @(posedge clk);
+      end
+      rx_mandos = 1;                 repeat (BIT_CICLOS) @(posedge clk);
+    end
+  endtask
+
+  task mandos_trama(input [7:0] jug, seq, x, y, sh, pu);
+    begin
+      mandos_byte(8'hAA); mandos_byte(jug); mandos_byte(seq); mandos_byte(x);
+      mandos_byte(y); mandos_byte(sh); mandos_byte(pu); mandos_byte(jug ^ seq ^ x ^ y ^ sh ^ pu);
+    end
+  endtask
+
+  initial begin
+    if ($test$plusargs("mandos")) begin
+      repeat (200) @(posedge clk);
+      mandos_trama(8'd1, 8'd7,   8'h9C, 8'h32, 8'd1, 8'd0);  // J1: X=-100 Y=+50 shield
+      mandos_trama(8'd2, 8'd200, 8'h7F, 8'h81, 8'd0, 8'd1);  // J2: X=+127 Y=-127 punch
+    end
   end
 
   initial begin

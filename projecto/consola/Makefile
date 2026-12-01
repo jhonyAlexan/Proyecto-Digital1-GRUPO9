@@ -47,6 +47,8 @@ RTL := rtl/SOC.v rtl/chip_select.v rtl/cpu/femtorv32_quark.v rtl/memory/Memory.v
        rtl/uart/perip_uart.v rtl/uart/uart.v rtl/mult/perip_mult.v rtl/mult/mult.v
 # Semana 2: los periféricos nuevos que se pongan en rtl/ se agregan solos
 RTL += $(filter-out $(RTL),$(wildcard rtl/perip_*.v))
+# Bloques internos del periférico de mandos (G1): receptor UART y desempaquetador
+RTL += rtl/mandos/uart_8n1.v rtl/mandos/desempaquetador.v
 
 RAM_PALABRAS := 8192
 
@@ -74,6 +76,7 @@ help:
 	@echo "  make clean               Borra los archivos generados"
 	@echo ""
 	@echo "  Otro programa:  make sim PROG=gpio    (usa firmware/gpio.c)"
+	@echo "  Mandos (G1):    make sim PROG=mandos ARGS=+mandos   (el testbench envía tramas)"
 	@echo ""
 
 # =============================================================================
