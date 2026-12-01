@@ -6,6 +6,8 @@
 //   Botón:   S2 (pin 3), activo en bajo   -> BOTONES[0]
 //   LEDs:    6 LEDs de la tarjeta, ACTIVOS EN BAJO (0 = encendido)
 //   UART:    TX pin 17, RX pin 18, por el mismo cable USB (chip BL702)
+//   Mandos:  RX de la UART de los mandos (TX de la ESP32 de la consola).
+//            Pin PROVISIONAL en tangnano9k.cst, pendiente de acordar con el G4.
 //
 // La tarjeta trabaja al revés que el SoC (0 = presionado / 0 = encendido),
 // así que aquí se invierten las señales: dentro del SoC siempre 1 = activo.
@@ -16,7 +18,8 @@ module top_tangnano9k (
     input        btn_s2,    // pulsador de usuario (presionado = 0)
     output [5:0] led,       // LEDs de la tarjeta (0 = encendido)
     input        uart_rx,
-    output       uart_tx
+    output       uart_tx,
+    input        uart_mandos  // UART de los mandos (G1), 3,3 V, GND común con la ESP32
 );
 
   wire [7:0] leds_soc;
@@ -31,6 +34,7 @@ module top_tangnano9k (
       .LEDS    (led_uart),
       .RXD     (uart_rx),
       .TXD     (uart_tx),
+      .RX_MANDOS(uart_mandos),
       .BOTONES ({3'b000, ~btn_s2}),
       .LEDS_EXT(leds_soc)
   );

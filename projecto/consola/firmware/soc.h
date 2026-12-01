@@ -37,6 +37,23 @@
 // de cada registro los define su grupo en la tabla de registros.
 #define GPIO_BASE     0x00410000
 
+// ---------------------------------------------------------------- MANDOS ----
+// Periférico de mandos (G1) en chip7. Solo lectura: se actualiza con cada trama válida.
+#define MANDOS_BASE    0x00470000
+#define MANDOS_JOY1    REG(MANDOS_BASE + 0x00)  // [7:0] X [15:8] Y [16] shield [17] punch [31:24] secuencia
+#define MANDOS_JOY2    REG(MANDOS_BASE + 0x04)  // igual, jugador 2
+#define MANDOS_STATUS  REG(MANDOS_BASE + 0x08)  // bits de abajo
+#define MANDOS_P1_VALID        (1u << 0)        // ya llegó una trama del jugador 1
+#define MANDOS_P2_VALID        (1u << 1)        // ya llegó una trama del jugador 2
+#define MANDOS_UART_ERROR      (1u << 2)        // algún byte llegó sin bit de parada
+#define MANDOS_CHECKSUM_ERROR  (1u << 3)        // alguna trama llegó con el XOR malo
+// Campos de JOYx (X e Y son con signo: -127 a 127)
+#define MANDO_X(r)       ((int8_t)((r) & 0xFF))
+#define MANDO_Y(r)       ((int8_t)(((r) >> 8) & 0xFF))
+#define MANDO_SHIELD(r)  (((r) >> 16) & 1)
+#define MANDO_PUNCH(r)   (((r) >> 17) & 1)
+#define MANDO_SEQ(r)     (((r) >> 24) & 0xFF)
+
 // ==================================================== Funciones de la UART ===
 
 // Envía un carácter por la UART y espera a que termine de salir.

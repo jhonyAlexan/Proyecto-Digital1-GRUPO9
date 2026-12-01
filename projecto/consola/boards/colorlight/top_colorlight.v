@@ -31,6 +31,7 @@ module top_colorlight (
       .LEDS    (led),
       .RXD     (RXD),
       .TXD     (TXD),
+      .RX_MANDOS(1'b1),     // la consola usa la Tang Nano 9K: aquí los mandos quedan en reposo
       .BOTONES ({2'b00, ~btn}),
       .LEDS_EXT(leds_soc)
   );

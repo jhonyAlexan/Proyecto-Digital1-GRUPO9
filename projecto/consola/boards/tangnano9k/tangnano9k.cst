@@ -33,3 +33,10 @@ IO_LOC "uart_rx" 18;
 IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "uart_tx" 17;
 IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// UART de los mandos (G1): aquí llega el TX de la ESP32 de la consola, 3,3 V, GND común.
+// ¡PIN PROVISIONAL! El G1 usaba el 33, pero el G4 lo ocupa con hub75_lat.
+// El 35 no lo usa ningún grupo en el repo hoy; falta que el G4 lo confirme.
+// Para cambiarlo basta con editar el número de la línea IO_LOC.
+IO_LOC "uart_mandos" 35;
+IO_PORT "uart_mandos" IO_TYPE=LVCMOS33 PULL_MODE=UP;

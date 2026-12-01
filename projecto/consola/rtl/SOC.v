@@ -10,6 +10,7 @@
 //   RAM          Memoria de programa y datos (32 KB), cargada con firmware.hex
 //   UART         Comunicación serial con el PC
 //   MULT         Multiplicador por hardware (ejemplo y plantilla de periférico)
+//   MANDOS       Mandos de los dos jugadores por UART (G1, trama de 8 bytes)
 //
 // MAPA DE MEMORIA (los 16 bits altos de la dirección eligen el bloque):
 //   0x0040_xxxx  chip0  UART
@@ -18,17 +19,20 @@
 //   0x0043_xxxx  chip3  LIBRE
 //   0x0044_xxxx  chip4  LIBRE
 //   0x0045_xxxx  chip5  LIBRE
+//   0x0047_xxxx  chip7  Mandos (JOY1_DATA +0x0, JOY2_DATA +0x4, STATUS +0x8)
 //   cualquier otra      RAM (en la práctica, 0x0000_0000 a 0x0000_7FFF)
 // =============================================================================
 module SOC #(
     parameter CLK_FREQ = 25_000_000,  // Frecuencia del reloj en Hz (la fija cada tarjeta)
-    parameter BAUD     = 115200       // Velocidad de la UART en baudios
+    parameter BAUD     = 115200,      // Velocidad de la UART en baudios
+    parameter BAUD_MANDOS = 115200    // UART de los mandos (ESP32 de la consola)
 ) (
     input        clk,       // Reloj del sistema
     input        resetn,    // Reset activo en bajo (0 = reiniciar)
     output [0:0] LEDS,      // LED controlado por el bit 2 del control de la UART
     input        RXD,       // UART: recepción
     output       TXD,       // UART: transmisión
+    input        RX_MANDOS, // UART de los mandos: TX de la ESP32 de la consola (1 = reposo)
     input  [3:0] BOTONES,   // Pulsadores externos (1 = presionado)
     output [7:0] LEDS_EXT   // LEDs externos (1 = encendido)
 );
@@ -69,7 +73,7 @@ module SOC #(
   // Activa UNA señal cs según la dirección, y devuelve al procesador el dato
   // del bloque seleccionado.
   // ===========================================================================
-  wire [6:0] cs;
+  wire [7:0] cs;
   wire cs_uart  = cs[0];  // 0x0040_xxxx
   wire cs_chip1 = cs[1];  // 0x0041_xxxx  (libre)
   wire cs_mult  = cs[2];  // 0x0042_xxxx
@@ -77,10 +81,12 @@ module SOC #(
   wire cs_chip4 = cs[4];  // 0x0044_xxxx  (libre)
   wire cs_chip5 = cs[5];  // 0x0045_xxxx  (libre)
   wire cs_ram   = cs[6];  // cualquier otra dirección
+  wire cs_mandos = cs[7]; // 0x0047_xxxx  mandos (G1)
 
   wire [31:0] uart_dout;
   wire [31:0] mult_dout;
   wire [31:0] RAM_rdata;
+  wire [31:0] mandos_dout;
 
   chip_select chip_select (
       .mem_addr  (mem_addr),
@@ -91,6 +97,7 @@ module SOC #(
       .chip4_dout(32'b0),      // 0x0044_xxxx
       .chip5_dout(32'b0),      // 0x0045_xxxx
       .chip6_dout(RAM_rdata),  // RAM
+      .chip7_dout(mandos_dout),// 0x0047_xxxx  mandos (G1)
       .cs        (cs),
       .mem_rdata (mem_rdata)
   );
@@ -158,5 +165,32 @@ module SOC #(
   //   Reemplace esta asignación por la instancia de su periférico perip_gpio.
   // ===========================================================================
   assign LEDS_EXT = 8'b0;
+
+  // ===========================================================================
+  // 7. PERIFÉRICO DE MANDOS  (base 0x0047_0000)  (G1)
+  //   Recibe por RX_MANDOS la trama de 8 bytes a 115200 baudios:
+  //     [0xAA, jugador, secuencia, X, Y, shield, punch, XOR de los bytes 1..6]
+  //   +0x00  JOY1_DATA  [7:0] X  [15:8] Y  [16] shield  [17] punch  [31:24] secuencia
+  //   +0x04  JOY2_DATA  igual para el jugador 2
+  //   +0x08  STATUS     [0] P1_VALID  [1] P2_VALID  [2] UART_ERROR  [3] CHECKSUM_ERROR
+  //   Solo lectura. X e Y son con signo (int8_t en C). Ver firmware/soc.h.
+  // ===========================================================================
+  peripheral_mandos #(
+      .CLK_HZ(CLK_FREQ),
+      .BAUD  (BAUD_MANDOS)
+  ) mandos (
+      .clk      (clk),
+      .reset    (!resetn),
+      .d_in     (mem_wdata),
+      .cs       (cs_mandos),
+      .addr     (mem_addr),
+      .rd       (rd),
+      .wr       (wr),
+      .d_out    (mandos_dout),
+      .uart_rx  (RX_MANDOS),
+      .joy1_data(),
+      .joy2_data(),
+      .status   ()
+  );
 
 endmodule
