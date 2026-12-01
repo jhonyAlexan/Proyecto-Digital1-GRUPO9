@@ -48,9 +48,12 @@ Para asegurarme de que el proyecto sintetice sin quedarse sin memoria interna, h
 1. **`BRAM_PROG_DATA` (`0x0000_0000` – `0x0000_7FFF`) - Gestionada por G2:**
    Asigné **$32\text{ KB}$** para el programa en C compilado para RISC-V (G6), la pila (*stack*) y las variables del juego. Elegí $32\text{ KB}$ porque es potencia de dos (facilita decodificar las direcciones usando los bits `[14:2]` sin comparadores complejos) y da margen de sobra para la lógica de un juego retro.
    - *Bloques físicos usados:* $16$ bloques BSRAM en mapeo estándar de $2\text{ KB}$ útiles por bloque ($16 \times 16\text{ Kbit} = 32\text{ KB}$).
-   - *Reserva fija para los dos controles:* Dentro de esta RAM dejé $6$ direcciones reservadas específicamente para almacenar el estado de los dos mandos ($3$ registros por jugador: eje X, eje Y y botón de ataque). Decidí ubicarlos en direcciones fijas consecutivas para que el código del juego pueda leer ambos controles en $1$ ciclo de reloj sin depender de los tiempos de llegada de la UART:
-     - **Control 1 (Jugador 1):** dirección `42` (`CTRL1_JOY_X`), dirección `43` (`CTRL1_JOY_Y`) y dirección `44` (`CTRL1_ATAQUE`).
-     - **Control 2 (Jugador 2):** dirección `45` (`CTRL2_JOY_X`), dirección `46` (`CTRL2_JOY_Y`) y dirección `47` (`CTRL2_ATAQUE`).
+   - **Registros de control de mandos:** La BRAM interna de 32 KB no reserva direcciones específicas para almacenar los estados de los controles. Estos datos son gestionados directamente por el periférico de mandos desarrollado por G1, mediante tres registros de 32 bits mapeados en memoria:
+     - **`JOY1_DATA` (`0x0047_0000`):** contiene los datos del control del jugador 1.
+     - **`JOY2_DATA` (`0x0047_0004`):** contiene los datos del control del jugador 2.
+     - **`STATUS` (`0x0047_0008`):** indica el estado de recepción y validación de los datos de los controles.
+
+     De esta manera, el procesador puede consultar directamente los registros del periférico mediante el bus del sistema, sin necesidad de copiar los datos recibidos por UART a posiciones reservadas de la BRAM.
 
 2. **Memoria de video HUB75 (`0x0044_4000`) - Instanciada internamente por G4:**
    Ocupa **$1.5\text{ KB}$ útiles**, pero consume **$2$ bloques BSRAM físicos** en modo *Simple Dual-Port*. Aunque $1.5\text{ KB}$ cabrían teóricamente en un solo bloque de $2\text{ KB}$, el panel LED $64 \times 64$ hace barrido doble (lee una fila de la mitad superior y otra de la mitad inferior al mismo tiempo), por lo que requiere dos bancos separados para entregar ambos píxeles en paralelo en el mismo ciclo de reloj.
@@ -71,7 +74,7 @@ Antes de escribir código en Verilog, acordé con el resto del equipo cinco regl
 - **Reloj maestro único ($27\text{ MHz}$):** Todo el SoC corre con el mismo oscilador base de $27\text{ MHz}$ ($T_{\text{clk}} \approx 37.04\text{ ns}$). Elegimos trabajar en un solo dominio de reloj porque, si el procesador y los periféricos corrieran a frecuencias distintas, tendríamos que diseñar circuitos de cruce de dominios de reloj (*Clock Domain Crossing* o CDC) y FIFOs asíncronas para evitar metaestabilidad. Con un solo reloj, cualquier lectura o escritura entre módulos queda sincronizada en el mismo flanco.
 - **Bus estándar del curso:** Todos los periféricos implementan exactamente la misma interfaz síncrona (`clk`, `rst`, `cs`, `addr`, `rd`, `wr`, `d_in`, `d_out`). Así puedo conectar mi controlador Flash SPI al decodificador principal del FemtoRV32 de la misma forma que G3, G4 o G5 conectan los suyos.
 - **Alineación con G4 (Pantalla HUB75):** La memoria de video se organiza en **2 bancos de $2048 \times 3$ bits** (RGB de $3$ bits = $8$ colores, $1.5\text{ KB}$ en total) y se sincroniza con la bandera **`FRAME`** del registro `hub75_csr` para evitar que el juego dibuje un cuadro nuevo a mitad de un barrido (*tearing*). Como mencioné en la sección anterior, acordé con G4 que esta memoria viva dentro de su propio periférico (`0x0044_4000`) en lugar de duplicarla desde G2 en `0x2000_0000`.
-- **Alineación con G1, G3 y G5 (Controles y Audio):** Los datos del mando inalámbrico (Joystick analógico + IMU `BMI160` leído por SPI en la FPGA del mando) viajan por UART hacia un puente Bluetooth (ESP32) y llegan al receptor UART de la consola (`0x0042_0000`). Una vez decodificados, su estado para los dos jugadores se guarda en los $6$ registros que reservé en la RAM principal de G2 (direcciones `42` a `47`). Por su parte, el audio se genera por hardware mediante el protocolo I2S hacia el DAC `MAX98357A`.
+- **Alineación con G1, G3 y G5 (Controles y Audio):** Los datos del mando inalámbrico (joystick analógico e IMU `BMI160`, leídos por SPI en la FPGA del mando) se transmiten mediante UART a través del puente Bluetooth (ESP32) y llegan al receptor de la consola. El periférico de mandos desarrollado por G1 recibe las tramas, verifica su validez y actualiza directamente los registros `JOY1_DATA` (`0x0047_0000`), `JOY2_DATA` (`0x0047_0004`) y `STATUS` (`0x0047_0008`). El procesador consulta estos registros mediante el bus del sistema, sin utilizar posiciones reservadas en la BRAM para almacenar los estados de los controles. Por su parte, el audio se genera por hardware mediante el protocolo I2S hacia el DAC `MAX98357A`.
 - **Recursos de juego (G6):** El almacenamiento está pensado para activos genéricos de juegos arcade retro (*sprites* 2D, mapas de nivel, fuentes y puntajes máximos), de modo que el hardware de memoria no dependa de un solo juego específico.
 
 ### 2.2 Mapa de Memoria Unificado del SoC (FemtoRV32)
@@ -82,8 +85,8 @@ Para que la decodificación de direcciones consuma la menor cantidad posible de 
 
 | Rango de Direcciones | Tamaño | Subgrupo | Periférico / Región | Descripción de Acceso |
 | :--- | :---: | :---: | :--- | :--- |
-| `0x0000_0000` – `0x0000_7FFF` | $32\text{ KB}$ | **G2 / G6** | `BRAM_PROG_DATA` | Memoria principal de instrucciones y datos del FemtoRV32 (`.text`, `.data`, `.bss`, *stack*) y zona reservada de $6$ registros para los dos controles (direcciones `42`–`47`). |
-| `0x0042_0000` – `0x0042_000C` | $16\text{ B}$ | **G1 / G3** | `UART_INPUT_RX` | Receptor de tramas del mando inalámbrico (ejes del joystick, pulsadores y lecturas del `BMI160`). |
+| `0x0000_0000` – `0x0000_7FFF` | $32\text{ KB}$ | **G2 / G6** | `BRAM_PROG_DATA` | Memoria principal de instrucciones y datos del FemtoRV32 (`.text`, `.data`, `.bss` y *stack*). No reserva posiciones para los controles, ya que estos se gestionan mediante el periférico de mandos mapeado en MMIO (`0x0047_0000`–`0x0047_000B`). |
+| `0x0047_0000` – `0x0047_0008` | $12\text{ B}$ | **G1** | `PERIF_MANDOS` | Periférico de controles. Incluye los registros `JOY1_DATA`, `JOY2_DATA` y `STATUS`, de 32 bits cada uno. |
 | `0x0043_0000` – `0x0043_000C` | $16\text{ B}$ | **G5** | `AUDIO_I2S_CTRL` | Registros `FREQ`, `VOL` y `CONTROL` para el generador de audio I2S (`MAX98357A`). |
 | `0x0044_0000` – `0x0044_4FFF` | $20\text{ B}$ (CSR) + $1.5\text{ KB}$ (FB) | **G4** | `HUB75_CTRL` | Registros de control y estado (`0x0044_0000`, incluye bandera `FRAME`) y memoria de video interna (`0x0044_4000`, $4,096$ píxeles en 2 bancos de $2048 \times 3$ bits). |
 | `0x0045_0000` – `0x0045_000C` | $16\text{ B}$ | **G2** | `SPI_FLASH_CTRL` | Registros MMIO de mi controlador Flash SPI `W25Q64JV` (`CTRL_STAT`, `CMD_ADDR`, `TX_DATA`, `RX_DATA`). |
@@ -100,7 +103,7 @@ En el siguiente diagrama muestro cómo se mueven los datos desde la memoria Flas
 | Tarea del Sistema | Dominio | Disparo / Sincronización | Flujo de Entrada $\rightarrow$ Salida |
 | :--- | :---: | :--- | :--- |
 | **Almacenamiento SPI (`Storage`)** | **HW (HDL - G2)** | Escritura en `SPI_CTRL_STAT.start` (`0x0045_0000`) | Flash `W25Q64JV` (`MISO`) $\rightarrow$ Registro `SPI_RX_DATA` hacia el CPU. |
-| **Recepción de Controles (`Input`)** | **HW + SW (G1/G3/G2)** | Trama UART recibida | Mando inalámbrico (Joystick + `BMI160`) $\rightarrow$ `UART_INPUT_RX` (`0x0042_0000`) $\rightarrow$ Registros de control en RAM (`42`–`47`). |
+| **Recepción de Controles (`Input`)** | **HW + SW (G1/G2/G6)** | Trama UART recibida | Mando inalámbrico (Joystick + `BMI160`) $\rightarrow$ Receptor UART y periférico de mandos G1 $\rightarrow$ Registros `JOY1_DATA`, `JOY2_DATA` y `STATUS` (MMIO: `0x0047_0000`–`0x0047_000B`) $\rightarrow$ Lectura directa por el procesador. |
 | **Lógica de Juego (`Game Logic`)** | **SW (C - G6)** | Bucle principal + bandera `FRAME` | Estado de controles y *sprites* $\rightarrow$ Actualización de coordenadas, colisiones y escritura de píxeles en `0x0044_4000`. |
 | **Barrido de Video (`Video`)** | **HW (HDL - G4)** | Continuo a $27\text{ MHz}$ ($T_{\text{fila}} = 46.12~\mu\text{s}$) | Lectura síncrona Puerto B de BSRAM interna de G4 ($2048 \times 3$) $\rightarrow$ $14$ líneas paralelas HUB75 ($\approx 678\text{ Hz}$). |
 
