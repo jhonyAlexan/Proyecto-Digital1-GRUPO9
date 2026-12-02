@@ -430,10 +430,11 @@ Cada bloque de 3.3 está en un módulo, y `peripheral_mandos` los une. Las seña
 | [`perip_mandos.v`](rtl/perip_mandos.v) | Módulo superior `peripheral_mandos` | Instancia el receptor y el desempaquetador, guarda las banderas de STATUS, arma `JOY1_DATA` y `JOY2_DATA` y carga `d_out` según `addr[3:0]`. Parámetros `CLK_HZ` y `BAUD` |
 | [`uart_8n1.v`](rtl/uart_8n1.v) | Sincronizador y receptor UART | Máquina IDLE/START/DATA/STOP/ESPERA, `r_cnt`, `r_idx`, `r_sh`; también tiene un transmisor, que aquí no se usa |
 | [`desempaquetador.v`](rtl/desempaquetador.v) | `desempaquetador` | Máquina S_DIR/S_VAL/S_CHK, latches, `xor_l`, plazo `T_MAX_CICLOS` |
+| [`empaquetador.v`](rtl/empaquetador.v) | Lado del mando (no va en la consola) | Arma la trama de 8 bytes (cabecera, jugador, secuencia, X, Y, shield, punch y XOR) cada 1/30 s y la entrega byte a byte al transmisor de `uart_8n1`. Es la versión corregida del empaquetador de la Propuesta; el G5 usa una copia en `Grupos/G5/mando/rtl/g1/`. Se prueba con `make emp` (`tb_empaquetador.v`: empaquetador → UART → desempaquetador) |
 | [`placas/tangnano9k/`](rtl/placas/tangnano9k/) | Prueba en placa | `top_mandos_tangnano9k.v` (sin procesador: muestra en los LEDs lo que llega) y `tangnano9k.cst` |
 | [`soc/`](rtl/soc/) | Integración | `SOC.v` con `cs[7:0]` y el periférico en `0x0047`, programa de prueba y testbench del SoC |
 
-`uart_8n1.v` y `desempaquetador.v` son de Cesar Jaramillo (`Grupos/G1/UART/Propuesta`), adaptados a la trama de 8 bytes. Usan reset asíncrono activo en bajo (`rst_n`), como en el original; `perip_mandos.v` recibe el reset síncrono activo en alto del SoC y lo invierte una sola vez.
+`uart_8n1.v`, `desempaquetador.v` y `empaquetador.v` son de Cesar Jaramillo (`Grupos/G1/UART/Propuesta`), adaptados a la trama de 8 bytes. Usan reset asíncrono activo en bajo (`rst_n`), como en el original; `perip_mandos.v` recibe el reset síncrono activo en alto del SoC y lo invierte una sola vez.
 
 La única diferencia entre placas es el parámetro. En el SoC el periférico se instancia así:
 

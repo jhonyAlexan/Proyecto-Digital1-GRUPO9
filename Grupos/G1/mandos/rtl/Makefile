@@ -1,6 +1,7 @@
 # Simulación del periférico de mandos con Icarus Verilog y GTKWave.
 #   make           simula con clk = 27 MHz e imprime PASA o NO PASA
 #   make wave      abre las formas de onda en GTKWave (mandos.gtkw)
+#   make emp       simula el empaquetador del mando en lazo cerrado (empaquetador -> UART -> desempaquetador)
 #   make mutantes  mete 5 fallas a propósito en copias del RTL: el testbench debe detectarlas todas
 #   make soc REPO=<raíz del repo>   SoC completo: el femtoRV32 lee 0x0047 (sección 5.2)
 #   make clean     borra lo generado
@@ -16,6 +17,10 @@ tb_mandos.vvp: $(RTL) $(TB)
 
 sim: tb_mandos.vvp
 	vvp -n tb_mandos.vvp
+
+emp:
+	$(IVERILOG) -o tb_empaquetador.vvp -s tb_empaquetador tb_empaquetador.v empaquetador.v uart_8n1.v desempaquetador.v
+	vvp -n tb_empaquetador.vvp
 
 wave: sim
 	gtkwave tb_mandos.vcd mandos.gtkw &
@@ -38,6 +43,6 @@ soc:
 	  vvp -n tb_soc_mandos.vvp | grep -v readmemh
 
 clean:
-	rm -rf tb_mandos.vvp tb_mandos.vcd build
+	rm -rf tb_mandos.vvp tb_mandos.vcd tb_empaquetador.vvp tb_empaquetador.vcd build
 
-.PHONY: all sim wave mutantes soc clean
+.PHONY: all sim emp wave mutantes soc clean
