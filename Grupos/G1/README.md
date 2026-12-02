@@ -13,9 +13,9 @@ Carpeta del equipo G1 dentro del proyecto **Consola de videojuegos sobre FPGA** 
 ```
 G1/
 ├── README.md         Este archivo: resumen, decisiones, estado y registro de avances
+├── UART/             Historial: Propuesta (código de Cesar) y V1 (primera prueba)
 └── mandos/
     ├── README.md     Documentación del periférico, en el orden del flujo de diseño
-    ├── diagramas/    Figuras 1 a 17 y sus fuentes (fuentes/: .dot de Graphviz y scripts de Python)
     ├── rtl/          Verilog, testbench, Makefile, mutantes y configuración de GTKWave
     │   ├── placas/tangnano9k/   módulo superior de prueba y pines
     │   └── soc/                 SOC.v con el periférico en 0x0047 y prueba con el procesador
@@ -23,7 +23,7 @@ G1/
     └── esp32/        Programas de las ESP32-C3 del mando y de la consola (ESP-NOW)
 ```
 
-La carpeta `mandos/` sigue la estructura `cores/<periferico>/` de la plantilla del curso (`template/`), para que la integración en el repositorio general sea directa. La carpeta `esp32/` es la única adición: esos programas corren fuera de la FPGA y no deben mezclarse con el firmware del procesador. Lo que ya está en `UART/` (Propuesta, V1 y V2) no se mueve: es el historial del equipo.
+La carpeta `mandos/` sigue la estructura `cores/<periferico>/` de la plantilla del curso (`template/`), para que la integración en el repositorio general sea directa. La carpeta `esp32/` es la única adición: esos programas corren fuera de la FPGA y no deben mezclarse con el firmware del procesador. `UART/` guarda el historial del equipo (Propuesta y V1); la antigua `V2/` se retiró porque su código quedó en `mandos/` y se puede ver en el historial de git.
 
 ## El periférico
 
@@ -71,7 +71,7 @@ La documentación del periférico sigue el **diseño descendente**: de lo más a
 
 Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho` cuando su contenido está completo en el README del periférico.
 
-| # | Sección | UART V2 |
+| # | Sección | Estado |
 |---|---|---|
 | 1 | Marco teórico | Pendiente |
 | 2 | Fundamento | Pendiente|
