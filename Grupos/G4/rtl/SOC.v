@@ -60,7 +60,7 @@ module SOC #(
   // ===========================================================================
   // 2. DECODIFICADOR DE DIRECCIONES (chip select)
   // ===========================================================================
-  wire [6:0] cs;
+  wire [7:0] cs;
   wire cs_uart    = cs[0];  // 0x0040_xxxx
   wire cs_chip1   = cs[1];  // 0x0041_xxxx  (libre)
   wire cs_mult    = cs[2];  // 0x0042_xxxx
@@ -83,6 +83,7 @@ module SOC #(
       .chip4_dout(hub75_dout), // 0x0044_xxxx  pantalla HUB75
       .chip5_dout(32'b0),      // 0x0045_xxxx
       .chip6_dout(RAM_rdata),  // RAM
+      .chip7_dout(32'b0),      // 0x0047_xxxx mandos
       .cs        (cs),
       .mem_rdata (mem_rdata)
   );
