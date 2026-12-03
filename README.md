@@ -25,8 +25,8 @@ README.md
 ```
 
 ## Grupos  
-G1 - Juan Felipe Velásquez Jaramillo, Cesar Augusto Jaramillo, Valentina Giraldo
-G2 - ramon santiago castro c, juan vasquez, sofia michelle  
+G1 - Juan Felipe Velásquez Jaramillo, Cesar Augusto Jaramillo, Valentina Giraldo.
+G2 - Ramon Santiago Castro C., Juan Vasquez, Sofia Michelle.          
 G3 - Alexander Calderón Piedrahita, Jeimmy Pinto Aconcha y Kennet Cruz Machuca.  
 G4 - Carol Sánchez, William Niño, Juan Pablo Barrera, Juan Hernández.    
 G5 - Andrés Alejandro González Vargas, James Velázquez Boyaca y Juan Esteban Castañeda.    
