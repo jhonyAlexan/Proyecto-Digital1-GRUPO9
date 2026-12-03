@@ -7,17 +7,26 @@
 #   make syn BOARD=tangnano9k        sintetiza para la Tang Nano 9K
 #   make config BOARD=...            configura la FPGA
 #   make terminal BOARD=...          abre la terminal serial (salir: Ctrl-a Ctrl-x)
+#   make sim-consola HEX=...         simula la consola completa (pantalla, mandos, audio)
 #
 # Variables que se pueden cambiar en la línea de comandos:
 #   BOARD   colorlight | tangnano9k      (por defecto colorlight)
 #   PROG    nombre del programa en firmware/, sin .c   (por defecto hola)
+#   HEX     un programa ya compilado en otra carpeta; si se da, se usa en lugar de PROG
+#           ej. HEX=../../Grupos/G6/firmware/firmware.hex   (el juego)
+#               HEX=../../Grupos/G6/pruebas/pruebas.hex     (pruebas de entradas y salidas)
 #   ARGS    opciones del testbench, ej. ARGS="+vcd +botones=1"
 # =============================================================================
 SHELL := /bin/bash
 .ONESHELL:
+# Cada receta se detiene en el primer comando que falle (con .ONESHELL, sin -e
+# un error en la mitad pasaba sin aviso y se anunciaba un bitstream que no existe).
+.SHELLFLAGS := -ec
+.DELETE_ON_ERROR:
 
 BOARD ?= colorlight
 PROG  ?= hola
+HEX   ?=
 ARGS  ?=
 
 # --- Entorno de herramientas del curso -------------------------------------
@@ -48,6 +57,16 @@ RTL := rtl/SOC.v rtl/chip_select.v rtl/cpu/femtorv32_quark.v rtl/memory/Memory.v
 # Semana 2: los periféricos nuevos que se pongan en rtl/ se agregan solos
 RTL += $(filter-out $(RTL),$(wildcard rtl/perip_*.v))
 
+# Periféricos de los grupos: se toman de la carpeta de cada grupo, sin copiarlos,
+# para que la consola use siempre la última versión de cada uno.
+G := ../../Grupos
+RTL += $(G)/G5/audio/rtl/peripheral_audio.v $(G)/G5/audio/rtl/audio_regs.v \
+       $(G)/G5/audio/rtl/audio_tiempos.v $(G)/G5/audio/rtl/audio_nco.v $(G)/G5/audio/rtl/i2s_tx.v
+RTL += $(G)/G4/rtl/peripheral_hub75.v $(G)/G4/rtl/hub75_core.v
+RTL += $(G)/G2/rtl/peripheral_spi_flash.v $(G)/G2/rtl/spi_flash_controller.v
+RTL += $(G)/G1/mandos/rtl/perip_mandos.v $(G)/G1/mandos/rtl/desempaquetador.v \
+       $(G)/G1/mandos/rtl/uart_8n1.v
+
 RAM_PALABRAS := 8192
 
 # Icarus Verilog 13 o más reciente (el de OSS CAD Suite) rechaza usar una señal
@@ -57,12 +76,14 @@ IV_RELAX := $(shell bash -c '$(RUN) $(IVERILOG) -gno-strict-declaration -E -o /d
 CFLAGS := -march=rv32i -mabi=ilp32 -Os -g -ffreestanding -nostdlib \
           -ffunction-sections -fdata-sections -Wall
 
-.PHONY: help firmware sim wave rtl syn config config-flash terminal stats clean
+.PHONY: help firmware sim sim-consola wave rtl syn config config-flash terminal stats clean
 
 help:
 	@echo ""
 	@echo "  make firmware            Compila firmware/$(PROG).c -> firmware.hex y build/firmware.lst"
 	@echo "  make sim                 Compila y simula; muestra lo que el programa envía por la UART"
+	@echo "  make sim-consola HEX=... Simula la consola completa (pantalla, mandos, audio, flash)"
+	@echo "  make syn BOARD=tangnano9k HEX=../../Grupos/G6/firmware/firmware.hex   Consola con el juego"
 	@echo "  make sim ARGS=+vcd       Además guarda formas de onda; luego: make wave"
 	@echo "  make wave                Abre las formas de onda en GTKWave"
 	@echo "  make rtl                 Diagrama RTL del SoC (build/SOC.svg)"
@@ -81,6 +102,18 @@ help:
 # =============================================================================
 firmware: firmware.hex
 
+ifneq ($(HEX),)
+# Programa ya compilado afuera (por ejemplo el juego del G6): solo se copia.
+firmware.hex: $(HEX)
+	mkdir -p $(B)
+	cp $(HEX) firmware.hex
+	echo "$(HEX)" > $(B)/prog.txt
+
+ifneq ($(shell cat $(B)/prog.txt 2>/dev/null),$(HEX))
+.PHONY: firmware.hex
+endif
+
+else
 firmware.hex: firmware/$(PROG).c firmware/soc.h firmware/crt0.S firmware/linker.ld
 	mkdir -p $(B)
 	# Compilar y enlazar (crt0.S prepara la pila y llama a main)
@@ -97,6 +130,7 @@ firmware.hex: firmware/$(PROG).c firmware/soc.h firmware/crt0.S firmware/linker.
 ifneq ($(shell cat $(B)/prog.txt 2>/dev/null),$(PROG))
 .PHONY: firmware.hex
 endif
+endif
 
 # =============================================================================
 # 2. SIMULACIÓN
@@ -106,6 +140,13 @@ sim: firmware.hex
 	# -DBENCH: en simulación, inicializa registros internos del CPU que en la FPGA arrancan en 0
 	$(RUN) $(IVERILOG) -g2012 $(IV_RELAX) -DBENCH -o $(B)/tb_soc.vvp -s tb_soc sim/tb_soc.v $(RTL)
 	$(RUN) $(VVP) -n $(B)/tb_soc.vvp $(ARGS) | grep -v "readmemh"
+
+# Consola completa: panel HUB75 virtual (guarda imágenes en build/), mandos por UART,
+# audio I2S y flash. Ver sim/tb_consola.v para las opciones de ARGS.
+sim-consola: firmware.hex
+	mkdir -p $(B)
+	$(RUN) $(IVERILOG) -g2012 $(IV_RELAX) -DBENCH -o $(B)/tb_consola.vvp -s tb_consola sim/tb_consola.v $(RTL)
+	$(RUN) $(VVP) -n $(B)/tb_consola.vvp $(ARGS) | grep -v "readmemh"
 
 wave:
 	$(RUN) $(GTKWAVE) $(B)/tb_soc.vcd &

@@ -42,7 +42,14 @@ module tb_soc;
       .RXD     (1'b1),       // nadie le envía datos al SoC
       .TXD     (txd),
       .BOTONES (botones),
-      .LEDS_EXT(leds_ext)
+      .LEDS_EXT(leds_ext),
+      // periféricos de la consola en reposo (la prueba completa está en tb_consola.v)
+      .RX_MANDOS(1'b1),
+      .AUDIO_BCLK(), .AUDIO_LRCLK(), .AUDIO_DIN(),
+      .r1(), .g1(), .b1(), .r2(), .g2(), .b2(),
+      .addr_a(), .addr_b(), .addr_c(), .addr_d(), .addr_e(),
+      .hub75_clk(), .hub75_lat(), .hub75_oe(),
+      .spi_cs_n(), .spi_sclk(), .spi_mosi(), .spi_miso(1'b1)
   );
 
   // Reloj de 25 MHz: periodo de 40 ns

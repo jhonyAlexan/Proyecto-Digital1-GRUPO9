@@ -22,17 +22,31 @@ module top_colorlight (
 
   wire [7:0] leds_soc;
 
+  // En esta tarjeta solo se usan la UART, el GPIO y el multiplicador: las entradas
+  // de los demás periféricos quedan en reposo y sus salidas sin conectar.
   SOC #(
-      .CLK_FREQ(25_000_000),
-      .BAUD    (115200)
+      .CLK_FREQ   (25_000_000),
+      .BAUD       (115200),
+      .CICLOS_BCLK(16)
   ) soc (
-      .clk     (clk),
-      .resetn  (resetn),
-      .LEDS    (led),
-      .RXD     (RXD),
-      .TXD     (TXD),
-      .BOTONES ({2'b00, ~btn}),
-      .LEDS_EXT(leds_soc)
+      .clk        (clk),
+      .resetn     (resetn),
+      .LEDS       (led),
+      .RXD        (RXD),
+      .TXD        (TXD),
+      .BOTONES    ({2'b00, ~btn}),
+      .LEDS_EXT   (leds_soc),
+      .RX_MANDOS  (1'b1),
+      .AUDIO_BCLK (),
+      .AUDIO_LRCLK(),
+      .AUDIO_DIN  (),
+      .r1(), .g1(), .b1(), .r2(), .g2(), .b2(),
+      .addr_a(), .addr_b(), .addr_c(), .addr_d(), .addr_e(),
+      .hub75_clk(), .hub75_lat(), .hub75_oe(),
+      .spi_cs_n   (),
+      .spi_sclk   (),
+      .spi_mosi   (),
+      .spi_miso   (1'b1)
   );
 
   assign leds_ext = leds_soc[5:0];

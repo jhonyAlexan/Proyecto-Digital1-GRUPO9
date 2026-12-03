@@ -1,7 +1,16 @@
 // =============================================================================
-// Restricciones físicas: Sipeed Tang Nano 9K
-// Pines tomados de los ejemplos oficiales de Sipeed:
+// Restricciones físicas: Sipeed Tang Nano 9K — consola completa
+// Pines de la tarjeta tomados de los ejemplos oficiales de Sipeed:
 // https://github.com/sipeed/TangNano-9K-example
+// Pines de cada periférico tomados de la prueba en placa de cada grupo:
+//   Audio G5     Grupos/G5/audio/rtl/placas/tangnano9k/tangnano9k.cst
+//   Pantalla G4  Grupos/G4/boards/tangnano9k/tangnano9k.cst
+//   Flash G2     Grupos/G2/rtl/g2_flash.cst
+//   Mandos G1    Grupos/G1/mandos/rtl/placas/tangnano9k/tangnano9k.cst
+//                (el G1 usaba el 33, que el G4 usa para LAT: aquí pasa al 28)
+// Bancos de la Tang Nano 9K (GW1NR-9, QN88P): banco 3 a 1,8 V (3, 4, 10-16, 79-86),
+// bancos 1 y 2 a 3,3 V. En un banco todos los pines deben tener el mismo voltaje.
+// Antes de cablear, confirmar cada número con el pinout de la wiki de Sipeed.
 // =============================================================================
 
 // Reloj de 27 MHz
@@ -33,3 +42,58 @@ IO_LOC "uart_rx" 18;
 IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "uart_tx" 17;
 IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// Mandos (G1): TX de la ESP32 de la consola, 115200 baudios. En reposo vale 1.
+IO_LOC "uart_mandos" 28;
+IO_PORT "uart_mandos" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// Audio (G5): I2S hacia el MAX98357A
+IO_LOC "audio_bclk" 25;
+IO_PORT "audio_bclk" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "audio_lrclk" 26;
+IO_PORT "audio_lrclk" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "audio_din" 27;
+IO_PORT "audio_din" IO_TYPE=LVCMOS33 DRIVE=8;
+
+// Pantalla (G4): panel HUB75 64x64, todos en bancos de 3,3 V.
+// El G4 usaba 79-86 para b1, r2, g2, b2 y addr_a..d, pero esos pines son del banco 3,
+// el de los botones y los LEDs, que trabaja a 1,8 V: el empaquetado falla y en la placa
+// saldrían 1,8 V. Aquí pasan a 48, 49, 51 y 53-57 (banco 1, 3,3 V).
+IO_LOC "r1" 76;
+IO_PORT "r1" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "g1" 77;
+IO_PORT "g1" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "b1" 48;
+IO_PORT "b1" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "r2" 49;
+IO_PORT "r2" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "g2" 51;
+IO_PORT "g2" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "b2" 53;
+IO_PORT "b2" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_a" 54;
+IO_PORT "addr_a" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_b" 55;
+IO_PORT "addr_b" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_c" 56;
+IO_PORT "addr_c" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_d" 57;
+IO_PORT "addr_d" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_e" 29;
+IO_PORT "addr_e" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "hub75_clk" 30;
+IO_PORT "hub75_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "hub75_lat" 33;
+IO_PORT "hub75_lat" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "hub75_oe" 34;
+IO_PORT "hub75_oe" IO_TYPE=LVCMOS33 PULL_MODE=DOWN DRIVE=8;
+
+// Flash (G2): memoria SPI
+IO_LOC "spi_cs_n" 60;
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "spi_sclk" 59;
+IO_PORT "spi_sclk" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_LOC "spi_mosi" 61;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+IO_LOC "spi_miso" 62;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=UP;
