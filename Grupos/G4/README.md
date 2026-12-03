@@ -495,6 +495,10 @@ El core no depende de la placa: solo cambian el módulo superior y los pines.
 | CLK, LAT, OE | 30, 33, 34 | J7, L8, K10 |
 | Reloj, reset | 52, 4 (S1) | E2, H11 |
 
+![Pines de la Tang Primer 25K](Board/Imagen%20pegada.png)
+
+Figura 16: Conector de 40 pines de la Tang Primer 25K (imagen de Sipeed). De aquí salen los pines del panel de la columna de la derecha: K2, L1, K4, L3, C2, F1, D1, J2, H4, H2, A1, J7, L8 y K10.
+
 En la Tang Nano 9K todos los pines del panel están en bancos de 3,3 V; el banco 3, de botones y LEDs, es de 1,8 V. Se evitan 68–75 (HDMI), 59–62 (Flash SPI de G2), 25–28 (Flash externa de G2), 17–18 (UART) y 52 (reloj). El GND de la placa va unido al del panel.
 
 Con `CLK_DIV = 2`, a 27 MHz el refresco es de unos 366 Hz y a 50 MHz de unos 678 Hz; en los dos casos no hay parpadeo. La prueba en placa sin procesador se hizo en la Tang Primer 25K; en la Tang Nano 9K está pendiente.
