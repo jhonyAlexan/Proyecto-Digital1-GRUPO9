@@ -503,7 +503,7 @@ En la Tang Nano 9K todos los pines del panel están en bancos de 3,3 V; el banco
 
 Con `CLK_DIV = 2`, a 27 MHz el refresco es de unos 366 Hz y a 50 MHz de unos 678 Hz; en los dos casos no hay parpadeo. La prueba en placa sin procesador se hizo en la Tang Primer 25K; en la Tang Nano 9K está pendiente.
 
-> Uso de IA: Uso de IA: el diseño (diagramas, ASMD, tabla de transferencias y mapa de registros), la depuración y la prueba en placa son del grupo. Se usó un asistente de IA (Claude) como apoyo para escribir el código del adaptador, del firmware en C y del Makefile a partir de esos diagramas; todo se revisó, se simuló y se probó en la Tang Primer 25K.
+> Uso de IA: el diseño (diagramas, ASMD, tabla de transferencias y mapa de registros), la depuración y la prueba en placa son del grupo. Se usó un asistente de IA (Claude) como apoyo para escribir el código del adaptador, del firmware en C y del Makefile a partir de esos diagramas; todo se revisó, se simuló y se probó en la Tang Primer 25K.
 
 ---
 ### Referencias
