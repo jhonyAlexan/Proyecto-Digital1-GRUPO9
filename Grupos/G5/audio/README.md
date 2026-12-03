@@ -278,6 +278,8 @@ Los registros ocupan la región global libre `0x0043` (base `0x00430000`). Al co
 
 Los valores se aplican en la siguiente muestra. Escribirlos mientras suena es seguro, porque la fase no se reinicia. Los demás bits se leen como cero y las escrituras fuera de estos offsets se ignoran, igual que en UART8N1.
 
+Tres casos de borde, que el driver de 6.6 limita o documenta: `VOL` guarda solo 7 bits, así que escribir 128 lo deja en 0 y el tono se calla; con `FREQ` = 0 y `ENABLE` = 1 la fase no avanza y la salida queda en un nivel fijo (+`VOL` o −`VOL`), que no es silencio; y a partir de `FREQ` = 32 768 la frecuencia supera fs/2 y el tono ya no suena como la nota esperada. Para callar se usa `ENABLE` = 0, o `VOL` = 0 con `ENABLE` = 1.
+
 ### 2.5 Criterios de comprobación
 
 - BCLK tiene período de `CICLOS_BCLK` HCLK (18 con 27 MHz) y ciclo de trabajo 50 %. Esto vale para `CICLOS_BCLK` par; con un valor impar BCLK no queda exactamente al 50 %, y la ficha solo exige 15 ns en alto y en bajo [5, p. 7].
@@ -324,16 +326,14 @@ La caja negra muestra el periférico desde afuera. A la izquierda llegan las se�
 
 **Parámetro.** `CICLOS_BCLK` vale 18 con 27 MHz y 16 con 25 MHz. La trama dura 32 × `CICLOS_BCLK` ciclos de HCLK (576 o 512), con los valores de 2.3.
 
-**Registros.** Son los de 2.4, y además se pueden leer. Desde el firmware se usan así:
+**Registros.** Son los de 2.4, y además se pueden leer. Desde el firmware se usan con el driver de 6.6, que trae las direcciones y limita los valores a su rango:
 
 ```c
-#define AUDIO_FREQ    (*(volatile unsigned int *) 0x00430000)
-#define AUDIO_VOL     (*(volatile unsigned int *) 0x00430004)
-#define AUDIO_CONTROL (*(volatile unsigned int *) 0x00430008)
+#include "audio.h"
 
-AUDIO_FREQ = 615;     /* La4: 439,88 Hz con fs = 46 875 Hz (27 MHz) */
-AUDIO_VOL = 64;       /* amplitud ±64 */
-AUDIO_CONTROL = 1;    /* ENABLE = 1: suena */
+audio_tono(NOTA_LA4, 64);   /* La4: 439,88 Hz con fs = 46 875 Hz (27 MHz), amplitud ±64, suena */
+audio_volumen(32);          /* baja el volumen sin tocar la nota */
+audio_silencio();           /* ENABLE = 0 */
 ```
 
 **Conexión eléctrica.**
@@ -747,12 +747,52 @@ La prueba se realizó con el reloj de 27 MHz de la placa y el amplificador alime
 
 ### 6.6 Driver en C
 
-Para facilitar el control del periférico desde el procesador, se desarrolló un driver en C que permite acceder a los registros mediante sus direcciones de memoria.
+Para facilitar el control del periférico desde el procesador, se desarrolló un driver en C. Está en [`firmware/audio.h`](firmware/audio.h), y cada función trae su documentación en el propio archivo. Quien programe el juego no necesita conocer el circuito: le basta con las funciones y las reglas de esta sección.
 
-El archivo [`firmware/audio.h`](firmware/audio.h) define las direcciones de los tres registros, las notas de la escala con sus respectivos valores de FREQ para el reloj de 27 MHz y dos funciones de control:
+**Qué define `audio.h`**
 
-- `audio_tono(freq, vol)`: configura la frecuencia y el volumen del tono y habilita la salida de audio.
-- `audio_silencio()`: deshabilita la generación del tono.
+| Elemento | Qué es |
+|---|---|
+| `AUDIO_FREQ`, `AUDIO_VOL`, `AUDIO_CONTROL` | Los tres registros de 2.4, como variables `volatile` en `0x00430000`, `0x00430004` y `0x00430008` |
+| `NOTA_DO4` a `NOTA_DO5` | Valores de `FREQ` de la escala de Do, para el reloj de 27 MHz |
+| `AUDIO_FREQ_DE_HZ(hz)` | Convierte una frecuencia en Hz al valor de `FREQ`, redondeado, con `fs` = `AUDIO_FS_HZ` (46 875 Hz) |
+| `AUDIO_VOL_MAX`, `AUDIO_FREQ_MAX` | Límites de los registros: 127 y 65 535 |
+
+**Funciones**
+
+| Función | Qué hace |
+|---|---|
+| `audio_tono(freq, vol)` | Escribe `FREQ` y `VOL` y pone `ENABLE` en 1. `freq` se limita a 65 535 y `vol` a 127 |
+| `audio_volumen(vol)` | Cambia solo `VOL`, sin tocar la frecuencia ni `ENABLE`. `vol` se limita a 127 |
+| `audio_silencio()` | Pone `ENABLE` en 0. `FREQ` y `VOL` conservan su valor |
+
+**Reglas de uso desde el juego**
+
+- Ninguna función espera. El tono lo genera el hardware y sigue sonando hasta que otra llamada lo cambie o lo calle, así que la duración la decide el juego, por ejemplo contando cuadros.
+- Un valor nuevo entra en la muestra siguiente y la fase no se reinicia. Cambiar la nota o el volumen mientras suena no produce saltos.
+- `audio_silencio()` baja la muestra a 0 de golpe y puede oírse un clic (sección 2.2). Para apagar sin clic, se baja el volumen por pasos con `audio_volumen()` (por ejemplo 64, 32, 16, 0) en cuadros sucesivos y al final se llama a `audio_silencio()`.
+- `AUDIO_FREQ_DE_HZ()` se usa solo con constantes enteras: el compilador hace la cuenta. Con un valor variable se haría una división al ejecutar, que puede costar muchos ciclos. Con enteros el resultado puede diferir en 1 de las constantes `NOTA_*`, que parten de las frecuencias con decimales.
+- Las constantes `NOTA_*` y `AUDIO_FREQ_DE_HZ()` valen para 27 MHz. Con otro reloj hay que definir `AUDIO_FS_HZ` antes de incluir `audio.h` y no usar las `NOTA_*`.
+
+**Ejemplo: un efecto de golpe de 6 cuadros**
+
+```c
+#include "audio.h"
+
+static unsigned int cuadros_sonido = 0;
+
+void efecto_golpe(void)            /* al detectar el golpe */
+{
+    audio_tono(AUDIO_FREQ_DE_HZ(880), 48);
+    cuadros_sonido = 6;
+}
+
+void actualizar_audio(void)        /* una vez por cuadro del juego */
+{
+    if (cuadros_sonido > 0 && --cuadros_sonido == 0)
+        audio_silencio();
+}
+```
 
 Por otra parte, [`firmware/ejemplo_escala.c`](firmware/ejemplo_escala.c) contiene un programa de ejemplo que reproduce la escala de Do e introduce una pausa, repitiendo la secuencia continuamente.
 
