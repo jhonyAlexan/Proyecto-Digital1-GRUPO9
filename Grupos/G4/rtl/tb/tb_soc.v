@@ -87,7 +87,13 @@ module tb_soc;
   integer esc_control = 0, esc_bright = 0, esc_fb = 0, lect_frame = 0;
   always @(posedge clk) begin
     if (uut.cs_chip4 && uut.wr) begin
-      if (uut.mem_addr[15:14] == 2'b01) esc_fb = esc_fb + 1;
+      if (uut.mem_addr[15:14] == 2'b01) begin
+        esc_fb = esc_fb + 1;
+        // Las primeras escrituras se muestran: dirección = 0x0044_4000 + 4*(64*y + x)
+        if (esc_fb <= 3)
+          $display("HUB75: pixel (x=%0d, y=%0d) <- %b  (escritura en 0x%h)",
+                   uut.mem_addr[7:2], uut.mem_addr[13:8], uut.mem_wdata[2:0], uut.mem_addr);
+      end
       else case (uut.mem_addr[15:0])
         16'h0000: begin
           esc_control = esc_control + 1;
