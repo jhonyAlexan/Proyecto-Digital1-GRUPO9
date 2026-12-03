@@ -24,6 +24,9 @@
 #ifndef CUADROS_CAMBIO
 #define CUADROS_CAMBIO 120      // 2 s con el boton de J1 = siguiente prueba
 #endif
+#ifndef PRUEBA_INICIAL
+#define PRUEBA_INICIAL 1        // con cual prueba arranca (1, 2 o 3); make PRUEBA=3
+#endif
 #ifndef CUADROS_POR_EFECTO
 #define CUADROS_POR_EFECTO 60  // 1 s por efecto de sonido
 #endif
@@ -61,12 +64,26 @@ static void leer_entradas(void) {
 static void led(int prendido) { ESCRIBIR(UART_CONTROL_SOC, prendido ? 0x04 : 0); }
 
 // manda el cuadro a la memoria de video del G4; si FRAME no cambia en un
-// cuadro, sigue igual, para que el LED y las entradas se prueben sin pantalla
+// cuadro, sigue igual, para que el LED, las entradas y el sonido se prueben sin
+// pantalla. Desde ahi no vuelve a esperar FRAME hasta que cambie (si no, cada
+// cuadro duraria el doble y los tonos se alargarian).
+static int sin_pantalla = 0;
+static uint32_t frame_antes = 0;
+
 static void enviar(void) {
   uint32_t f = LEER(PANTALLA_BASE + PANT_FRAME);
-  uint32_t t0 = reloj();
-  while (LEER(PANTALLA_BASE + PANT_FRAME) == f && reloj() - t0 < CICLOS_POR_CUADRO) {
+  if (sin_pantalla) {
+    if (f != frame_antes) sin_pantalla = 0;  // la pantalla empezo a responder
+  } else {
+    uint32_t t0 = reloj();
+    while (LEER(PANTALLA_BASE + PANT_FRAME) == f) {
+      if (reloj() - t0 >= CICLOS_POR_CUADRO) {
+        sin_pantalla = 1;
+        break;
+      }
+    }
   }
+  frame_antes = LEER(PANTALLA_BASE + PANT_FRAME);
   volatile uint32_t *video = (volatile uint32_t *)(PANTALLA_BASE + PANT_PIXELES);
   for (int i = 0; i < 4096; i++) video[i] = pantalla[i];
 }
@@ -269,7 +286,7 @@ int main(void) {
   tono(0);
   iniciar_controles();
 
-  int modo = 0, t = 0, boton_antes = 1, mandos_antes = 1;
+  int modo = PRUEBA_INICIAL - 1, t = 0, boton_antes = 1, mandos_antes = 1;
   int efecto = 0, cuenta = 0, sostenido = 0;
 
   while (1) {
