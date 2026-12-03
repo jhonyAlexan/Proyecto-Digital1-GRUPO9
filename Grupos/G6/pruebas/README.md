@@ -25,13 +25,13 @@ Con el botón 1 de la consola (GPIO) se pasa a la siguiente prueba. Si los boton
 
 | Periférico | Dirección | Quién lo hace |
 |---|---|---|
-| LED de la placa | bit 2 del control de la UART del SoC (`0x0040_0010`) | SoC (ya está) |
-| Botones y LEDs | GPIO: botones en `0x0041_0008`, LEDs en `0x0041_0004` | SoC (pendiente) |
+| LED de la placa | bit 2 del control de la UART del SoC (`0x0040_0010`), en el LED 5 | SoC |
+| Botones y LEDs | GPIO: botones en `0x0041_0008`, LEDs en `0x0041_0004` | SoC |
 | Sonido | `0x0043_0000` (`FREQ`, `VOL`, `CONTROL`) | G5 |
 | Pantalla | `0x0044_0000` (`CONTROL`, `FRAME`) y píxeles desde `0x0044_4000` | G4 |
-| Mandos | `0x0047_0000` (`JOY1_DATA`, `JOY2_DATA`, `STATUS`) | G5 |
+| Mandos | `0x0047_0000` (`JOY1_DATA`, `JOY2_DATA`, `STATUS`) | G1 |
 
-Con el SoC como está hoy solo se puede ver el LED de la placa. Cada periférico que el G2 vaya conectando se puede probar de una vez, sin esperar a los demás: si la pantalla no responde, el programa no se queda esperando `FRAME` y sigue corriendo.
+La consola completa (`projecto/consola`) ya tiene todos estos periféricos. Si alguno no responde en la placa, el programa sigue corriendo: por ejemplo, si la pantalla no cambia `FRAME`, no se queda esperándola.
 
 ## Cómo cargarlo en la FPGA
 
@@ -40,15 +40,16 @@ Con el SoC como está hoy solo se puede ver el LED de la placa. Cada periférico
    cd Grupos/G6/pruebas
    make                     # genera pruebas.hex para el reloj de 27 MHz del SoC (Tang Nano 9K)
    make CPU_HZ=25000000     # si el SoC corre a otra frecuencia
+   make clean && make PRUEBA=3   # arranca directo en la prueba 3 (sonido)
    ```
-2. En la carpeta del SoC (la que tiene `SOC.v` y su `Makefile`, como el ejemplo `femtoriscv` del curso), poner el programa como `firmware.hex` y sintetizar:
+2. En la consola completa (`projecto/consola`), sintetizar con este programa y cargarlo:
    ```
-   cp RUTA_DEL_REPO/Grupos/G6/pruebas/pruebas.hex ./firmware.hex
-   make clean syn
-   make config
+   cd projecto/consola
+   make syn BOARD=tangnano9k HEX=../../Grupos/G6/pruebas/pruebas.hex
+   make config BOARD=tangnano9k
    ```
-   `make config` lo carga en la SRAM de la FPGA y se borra al apagar. Para que quede guardado: `make config-flash`.
-3. Para volver al juego, se copia `Grupos/G6/firmware/firmware.hex` como `firmware.hex` y se repite el paso 2.
+   `make config` lo carga en la SRAM de la FPGA y se borra al apagar. Para que quede guardado: `make config-flash BOARD=tangnano9k`.
+3. Para volver al juego, se repite el paso 2 con `HEX=../../Grupos/G6/firmware/firmware.hex`.
 
 ## Simulación previa
 

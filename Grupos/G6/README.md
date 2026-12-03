@@ -42,7 +42,7 @@ Cada golpe le sube el daño al rival, y entre más daño tiene, más lejos sale 
 
 ```mermaid
 flowchart LR
-    T[Mandos J1 y J2<br/>registros del G5] --> F[Firmware del juego<br/>femtoRV32]
+    T[Mandos J1 y J2<br/>registros del G1] --> F[Firmware del juego<br/>femtoRV32]
     F --> P[Pantalla 64x64<br/>G4]
     F --> S[Sonido<br/>G5]
 ```
@@ -51,14 +51,14 @@ flowchart LR
 
 Las direcciones salen de los README de cada grupo (26 de noviembre). Están todas en `firmware/hardware.h`, así que si alguna cambia solo se toca ese archivo.
 
-**Mandos (G5, región `0x0047`).** La ESP32 de cada mando manda 30 tramas por segundo de 8 bytes a 115 200 baudios:
+**Mandos (G1, región `0x0047`).** La ESP32 de cada mando manda 30 tramas por segundo de 8 bytes a 115 200 baudios:
 
 | Byte | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|---|
 | Campo | Inicio | Jugador | Secuencia | Joystick X | Joystick Y | Botones | Ataque | Checksum |
 | Valor | `0xAA` | 1 o 2 | 0 a 255 | −127 a 127 | −127 a 127 | bit 0: botón | bit 0: movimiento | XOR de los bytes 1 a 6 |
 
-El periférico de mandos del G5 recibe esas tramas, revisa el checksum y guarda la última válida de cada jugador. Nosotros solo leemos sus registros una vez por cuadro:
+El periférico de mandos del G1 recibe esas tramas, revisa el checksum y guarda la última válida de cada jugador. Nosotros solo leemos sus registros una vez por cuadro:
 
 | Dirección | Registro | Qué tiene |
 |---|---|---|
@@ -210,5 +210,7 @@ La beta está en `web/pelea-beta.html` y se abre en el navegador. Usa el mismo c
 
 ## 6. Implementación en placa
 
-Pendiente. El SoC (`projecto/consola`) ya tiene el procesador, la UART del PC, el multiplicador y el lugar del GPIO. Falta conectar la pantalla del G4 (`0x0044`), el sonido del G5 (`0x0043`) y el periférico de mandos del G5 (`0x0047`). Cuando estén, primero cargamos el programa de [`pruebas/`](pruebas/README.md) y después el juego.
+La consola completa está en [`projecto/consola`](../../projecto/consola/README.md): el SoC con el GPIO, el sonido del G5 (`0x0043`), la pantalla del G4 (`0x0044`), la flash del G2 (`0x0045`) y los mandos del G1 (`0x0047`), sintetizada para la Tang Nano 9K. En la simulación de la consola completa corren nuestro programa de [`pruebas/`](pruebas/README.md) y el juego.
+
+Falta probarla en la placa: primero el programa de pruebas y después el juego.
 
