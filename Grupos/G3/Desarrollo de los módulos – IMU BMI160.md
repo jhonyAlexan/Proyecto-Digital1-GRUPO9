@@ -440,3 +440,5 @@ flowchart TD
 ```
 
 ### Observaciones
+- El procesador FemtoRV no requiere gestionar los tiempos de inicialización SPI ni el muestreo continuo de la IMU; el hardware opera de forma autónoma y expone únicamente el estado procesado.
+- Dado que la señal `golpe_out` permanece activa durante 150 ms, el software en RISC-V dispone de una ventana temporal amplia para leer el registro `0x0` sin riesgo de perder eventos entre iteraciones del bucle principal.
