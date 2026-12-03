@@ -263,3 +263,22 @@ sim-regs:
 	mkdir -p $(B)
 	$(RUN) $(IVERILOG) -g2012 -o $(B)/tb_peripheral_hub75.vvp rtl/tb/tb_peripheral_hub75.v rtl/peripheral_hub75.v rtl/hub75_core.v
 	$(RUN) $(VVP) -n $(B)/tb_peripheral_hub75.vvp $(ARGS)
+
+CONSOLA := ../../projecto/consola
+RTL_SOC := rtl/SOC.v rtl/peripheral_hub75.v rtl/hub75_core.v \
+           $(CONSOLA)/rtl/chip_select.v $(CONSOLA)/rtl/cpu/femtorv32_quark.v \
+           $(CONSOLA)/rtl/memory/Memory.v $(CONSOLA)/rtl/uart/perip_uart.v \
+           $(CONSOLA)/rtl/uart/uart.v $(CONSOLA)/rtl/mult/perip_mult.v $(CONSOLA)/rtl/mult/mult.v
+
+.PHONY: sim-soc
+sim-soc: PROG = pixel
+sim-soc:
+	set -e
+	mkdir -p $(B)
+	$(RUN) $(CROSS)gcc $(CFLAGS) -I$(CONSOLA)/firmware -Ifirmware -T $(CONSOLA)/firmware/linker.ld \
+	  -Wl,--gc-sections $(CONSOLA)/firmware/crt0.S firmware/$(PROG).c -lgcc -o $(B)/firmware.elf
+	$(RUN) $(CROSS)objdump -d -S $(B)/firmware.elf > $(B)/firmware.lst
+	$(RUN) $(CROSS)objcopy -O binary $(B)/firmware.elf $(B)/firmware.bin
+	python3 $(CONSOLA)/firmware/tools/bin2hex.py $(B)/firmware.bin firmware.hex $(RAM_PALABRAS)
+	$(RUN) $(IVERILOG) -g2012 -DBENCH -o $(B)/tb_soc.vvp -s tb_soc rtl/tb/tb_soc.v $(RTL_SOC)
+	$(RUN) $(VVP) -n $(B)/tb_soc.vvp $(ARGS) | grep -v "readmemh"
