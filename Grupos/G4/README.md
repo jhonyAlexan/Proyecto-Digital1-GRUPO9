@@ -414,7 +414,10 @@ El RTL sigue la división de las secciones 7 a 9: un módulo por bloque, con los
 | `rtl/peripheral_hub75.v` | Adaptador MMIO para FemtoRV32 Quark (sección 10.3) |
 | `rtl/tb/tb_hub75_core.v` | Banco del core derivado de la tabla de transferencias (sección 11.1) |
 | `rtl/tb/tb_peripheral_hub75.v` | Banco de registros MMIO (sección 11.2) |
-| `board/` | Prueba en la Tang Nano 9K sin procesador y pines (sección 12) |
+| `rtl/SOC.v`, `rtl/tb/tb_soc.v` | SoC de prueba con FemtoRV32 y la pantalla en `cs[4]`, y su banco (sección 11.3) |
+| `firmware/` | `hub75.h` (funciones en C de la pantalla), `pixel.c` (programa mínimo) y `prueba_pantalla_video.c` |
+| `Board/` | Prueba del core sin procesador en la Tang Primer 25K y sus pines |
+| `boards/tangnano9k/` | Módulo superior del SoC y pines en la Tang Nano 9K (placa del grupo) |
 | `sim/` | Vistas de GTKWave |
 
 Parámetros: `CLK_DIV` (ciclos de `clk` por tick, ≥ 2 por la latencia de la memoria) y `DISPLAY_TICKS` (DT). Valores del diseño: 2 y 1024.
@@ -423,7 +426,7 @@ Cómo simular (Icarus Verilog y GTKWave), desde `Grupos/G4/`:
 
     make sim-core     # banco del core
     make sim-regs     # banco de registros
-    make wave-core    # abre la simulación del core en GTKWave
+    make sim-soc      # SOC y firmware
     make clean
 
 #### 11.1 Banco del core
@@ -447,6 +450,56 @@ Para comprobar que el banco detecta errores se introdujeron fallas a propósito 
 Figura 15: Cambio de fila en GTKWave (`DT = 16`, `BRIGHT = 5`): últimas columnas de SHIFT, `last_col` y `clear_col` en la columna 63, el tick de LATCH con `lat` alto y `load_row`, DISPLAY con `cnt` de 0 a 15 y `oe` activo los primeros 5 ticks, y el paso a la fila siguiente con `inc_row`.
 
 > Uso de IA: el RTL y el banco se elaboraron con ayuda de un asistente de IA a partir de las secciones 7 a 9 y de la tabla de transferencias. La captura de GTKWave es propia.
+
+#### 11.2 Banco de registros
+
+`rtl/tb/tb_peripheral_hub75.v` maneja el bus como lo hace FemtoRV32 Quark: pone dirección, dato y `wmask` durante un ciclo y, en una lectura, toma `d_out` un ciclo después de `rd`. Conecta el mismo panel virtual del banco del core. Cada caso sale del mapa de la sección 10.1 o de la semántica de la sección 10.2:
+
+| Caso | Qué se comprueba | Resultado |
+|---|---|---|
+| 1 | Valores de reset: `CONTROL = 0`, `BRIGHT = 512`, `STATUS = 0`, `FRAME = 0` | PASS |
+| 2 | `CONTROL` y `BRIGHT` se escriben y se leen; `BRIGHT` guarda solo 10 bits | PASS |
+| 3 | Una escritura con `wmask = 0000` no cambia nada | PASS |
+| 4 | El offset reservado `0x000C`, la ventana del framebuffer y un offset inválido se leen como 0 | PASS |
+| 5 | `d_out` se conserva 5 ciclos después de la lectura (`rd = 0`, `cs = 0`) | PASS |
+| 6 | El píxel (10, 40) se escribe en `0x0044_6828` y cae en la mitad inferior (`mem_bot[8·64 + 10]`) | PASS |
+| 7 | Imagen completa por la ventana: `STATUS.BUSY = 1`, `FRAME` pasa de 0 a 3 y el panel la reconstruye sin píxeles distintos | PASS |
+| 8 | Con `EN = 0`, `BUSY` vuelve a 0 y `OE = 1` (panel apagado) | PASS |
+
+#### 11.3 Prueba con el procesador
+
+`make sim-soc` compila `firmware/pixel.c`, lo carga en la RAM del SoC y simula el FemtoRV32 con la pantalla en `cs[4]`. El programa escribe el píxel (10, 20) en rojo y una línea verde en la fila 40, pone `BRIGHT = 512`, enciende el barrido y espera un cuadro leyendo `FRAME`. El banco muestra las primeras escrituras en el framebuffer:
+
+    HUB75: pixel (x=10, y=20) <- 100  (escritura en 0x00445428)
+    HUB75: pixel (x=0, y=40) <- 010  (escritura en 0x00446800)
+    HUB75: pixel (x=1, y=40) <- 010  (escritura en 0x00446804)
+    HUB75: BRIGHT <- 512
+    HUB75: CONTROL <- 1 (ciclo 1129)
+    Pixel (10,20) en 0x00445428. FRAME = 1
+    ...
+    Escrituras: CONTROL=1 BRIGHT=1 framebuffer=65; lecturas de FRAME=10617
+
+La dirección sale de `0x0044_4000 + 4·(64·y + x)`. Para (10, 20): `64·20 + 10 = 1290` y `4·1290 = 0x1428`, así que la escritura va a `0x0044_5428`. En el periférico, `addr[13:8]` es la fila y `addr[7:2]` la columna. El color va en `[2:0] = {R,G,B}`: `100` es rojo y `010` es verde. Las 65 escrituras son el píxel rojo y los 64 de la línea verde. Al terminar, el banco copia el framebuffer a `build/pantalla.txt`, con un valor `{R,G,B}` por píxel.
+
+Para el juego, `firmware/hub75.h` reúne las funciones en C de la pantalla: `pantalla_encender`, `pantalla_apagar`, `pantalla_brillo`, `pantalla_pixel`, `pantalla_limpiar` y `pantalla_esperar_cuadro`. `prueba_pantalla_video.c` es una animación a pantalla completa para la prueba en placa.
+
+### 12. Pines
+
+El core no depende de la placa: solo cambian el módulo superior y los pines.
+
+| Señal | Tang Nano 9K (`boards/tangnano9k/`, 27 MHz) | Tang Primer 25K (`Board/`, 50 MHz) |
+|---|---|---|
+| R1, G1, B1 | 76, 77, 79 | K2, L1, K4 |
+| R2, G2, B2 | 80, 81, 82 | L3, C2, F1 |
+| A, B, C, D, E | 83, 84, 85, 86, 29 | D1, J2, H4, H2, A1 |
+| CLK, LAT, OE | 30, 33, 34 | J7, L8, K10 |
+| Reloj, reset | 52, 4 (S1) | E2, H11 |
+
+En la Tang Nano 9K todos los pines del panel están en bancos de 3,3 V; el banco 3, de botones y LEDs, es de 1,8 V. Se evitan 68–75 (HDMI), 59–62 (Flash SPI de G2), 25–28 (Flash externa de G2), 17–18 (UART) y 52 (reloj). El GND de la placa va unido al del panel.
+
+Con `CLK_DIV = 2`, a 27 MHz el refresco es de unos 366 Hz y a 50 MHz de unos 678 Hz; en los dos casos no hay parpadeo. La prueba en placa sin procesador se hizo en la Tang Primer 25K; en la Tang Nano 9K está pendiente.
+
+> Uso de IA: Uso de IA: el diseño (diagramas, ASMD, tabla de transferencias y mapa de registros), la depuración y la prueba en placa son del grupo. Se usó un asistente de IA (Claude) como apoyo para escribir el código del adaptador, del firmware en C y del Makefile a partir de esos diagramas; todo se revisó, se simuló y se probó en la Tang Primer 25K.
 
 ---
 ### Referencias
