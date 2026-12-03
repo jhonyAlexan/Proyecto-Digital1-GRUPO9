@@ -2,8 +2,6 @@
  
 Reloj `clk` = 27 MHz. SPI modo 0 (CPOL=0, CPHA=0), trama de 16 bits, reset asíncrono activo en bajo.
  
-> Los diagramas de este documento se derivaron de `spi_master.v` ya implementado y probado en la Tang Nano 9K. El testbench `tb_spi_master_tabla.v` se escribió a partir de la tabla de transferencias de la sección 4.
- 
 ## 1. Clasificación control / datapath
  
 | Elemento | Clase | Función |
