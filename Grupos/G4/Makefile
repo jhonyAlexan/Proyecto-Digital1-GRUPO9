@@ -1,5 +1,5 @@
 # =============================================================================
-Makefile 9k y Primer 25k
+# Makefile 9k y Primer 25k
 # =============================================================================
 SHELL := /bin/bash
 .ONESHELL:
@@ -252,3 +252,14 @@ sim-paso4:
 	mkdir -p $(B)
 	$(RUN) $(IVERILOG) -g2012 -o $(B)/tb_paso4.vvp sim/tb_paso4.v $(HUB75_RTL)
 	$(RUN) $(VVP) -n $(B)/tb_paso4.vvp
+.PHONY: sim-core sim-regs
+
+sim-core:
+	mkdir -p $(B)
+	$(RUN) $(IVERILOG) -g2012 -o $(B)/tb_hub75_core.vvp rtl/tb/tb_hub75_core.v rtl/hub75_core.v
+	$(RUN) $(VVP) -n $(B)/tb_hub75_core.vvp $(ARGS)
+
+sim-regs:
+	mkdir -p $(B)
+	$(RUN) $(IVERILOG) -g2012 -o $(B)/tb_peripheral_hub75.vvp rtl/tb/tb_peripheral_hub75.v rtl/peripheral_hub75.v rtl/hub75_core.v
+	$(RUN) $(VVP) -n $(B)/tb_peripheral_hub75.vvp $(ARGS)
