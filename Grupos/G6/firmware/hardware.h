@@ -27,7 +27,7 @@
 #define PANT_FRAME     0x10  // cuadros mostrados
 #define PANT_PIXELES   0x4000  // pixel (x, y) en +0x4000 + 4 * (64 * y + x), color {R,G,B}
 
-// Mandos (G5, 0x0047): el periferico recibe las tramas y deja lo ultimo valido
+// Mandos (G1, 0x0047): el periferico recibe las tramas y deja lo ultimo valido
 #define MANDOS_BASE    0x00470000
 #define MANDO_J1       0x00  // [7:0] X, [15:8] Y, [16] boton, [17] ataque, [31:24] secuencia
 #define MANDO_J2       0x04
