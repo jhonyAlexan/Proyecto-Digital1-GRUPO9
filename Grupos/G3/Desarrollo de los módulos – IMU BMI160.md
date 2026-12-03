@@ -85,7 +85,10 @@ flowchart TD
 ```
 
 ### Observaciones
-
+- El módulo garantiza los tiempos de arranque exigidos por la hoja de datos del BMI160 antes de iniciar el muestreo. Tras una espera inicial de 50 ms, que equivalen a 1.350.000 ciclos, envía una lectura DUMMY (0xFF00) para despertar la interfaz SPI del sensor, seguida del encendido del acelerómetro (0x7E11, espera 10 ms) y del giroscopio (0x7E11, espera de 90 ms).
+- El sensor BMI160 entrega los datos de cada eje en dos registros consecutivos empezando por el byte menos significativo. Al desplazarse dentro de `imu_shift[95:0]`, el módulo invierte los pares de bytes para reconstruir correctamente las palabras de 16 bits con signo (`gx` a `az`).
+- Aunque `S_LOOP_WAIT` introduce un retardo fijo de 10 ms entre ciclos, el periodo total de muestre incluye además el tiempo de las 12 transacciones SPI y la transmisión de los 17 caracteres por UART a ~1,47 ms, resultando en una frecuencia real de actualización cercana a los 85,7 Hz. 
+ 
 ## spi_master.v
 ### Descripción
 `spi_master.v` es el controlador físico del protocolo SPI en modo 0 (CPOL=0,
@@ -181,6 +184,9 @@ stateDiagram-v2
 ```
 
 ### Observaciones
+- El divisor de reloj genera flancos cada 14 ciclos de `clk`, produciendo un `sclk` de 964,28 kHz. En los flancos de subida se muestrea `miso`, y en los de bajada se actualiza `mosi` para garantizar la estabilidad del dato antes del siguiente flanco de captura.
+- Aunque la trama SPI es de 16 bits (8 bits de dirección/comando + 8 bits de datos), el registro `tx_data` solo captura los últimos 8 bits, descartando el byte recibido mientras se transmite la dirección del registro.
+- El módulo está diseñado exclusivamente para transacciones de 16 bits con `cs_n` controlado automáticamente por hardware durante toda la transferencia (448 ciclos de reloj), simplificando la lógica de control en `top.v`. 
 
 ## detector_golpe.v
 ### Descripción
@@ -358,6 +364,9 @@ stateDiagram-v2
 ```
 
 ### Observaciones
+- Al calcular la energía mediante la diferencia absoluta respecto a la muestra anterior para el acelerómetro, se elimina automáticamente el componente constante de la gravedad sin importar la orientación física del sensor, evitando falsos positivos en reposo.
+- El cálculo de valor absoluto en complemento a dos se realiza sobre registros extendidos de 17 bits para las restas del acelerómetro evitando el desbordamiento al restar valores extremos de 16 bits con signo. La suma final de los 6 ejes alcanza un máximo teórico de `294.909`, el cual cabe holgadamente en el bus de salida `energía_out` de 19 bits.
+- La máquina de estados implementa una ventana de retención seguida de un tiempo muerto. Durante ambos estados se sigue actualizando `prev_ax/y/z` con cada `sample_valid` para mantener la referencia al día, pero se bloquean nuevos disparos, asegurando que un impacto físico o vibración residual genere un único pulso limpio de 250 ms de ciclo total. 
 
 ## periferico_imu_mmio.v
 ### Descripción
