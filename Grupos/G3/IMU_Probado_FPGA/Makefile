@@ -20,9 +20,10 @@ sim: tb_imu.v spi_master.v
 	iverilog -o sim_spi.vvp spi_master.v tb_imu.v
 	vvp sim_spi.vvp
 
-clean:
-	rm -f top.json top_pnr.json top.fs *.vvp *.vcd
+sim-tabla: tb_spi_master_tabla.v spi_master.v
+	iverilog -o sim_tabla.vvp spi_master.v tb_spi_master_tabla.v
+	vvp sim_tabla.vvp
 
-sim_mando: tb_imu_mando.v imu_mando.v spi_master.v detector_golpe.v
-	iverilog -o sim_mando.vvp spi_master.v detector_golpe.v imu_mando.v tb_imu_mando.v
+sim_mando: tb_sim_mando.v detector_golpe.v
+	iverilog -o sim_mando.vvp detector_golpe.v tb_sim_mando.v
 	vvp sim_mando.vvp
