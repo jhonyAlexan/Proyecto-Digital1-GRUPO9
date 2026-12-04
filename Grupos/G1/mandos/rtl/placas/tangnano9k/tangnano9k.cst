@@ -10,7 +10,7 @@ IO_PORT "btn_rst_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;   // los botones están en un
 
 // UART de los mandos: TX (GPIO21) de la ESP32-C3 de la consola, 3,3 V, GND común.
 // PENDIENTE con el G4: el 33 también lo usa el G4. Para cambiarlo se edita solo esta línea.
-IO_LOC  "uart_mandos" 33;
+IO_LOC  "uart_mandos" 28;
 IO_PORT "uart_mandos" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
 // LEDs de la placa (se encienden con 0)
