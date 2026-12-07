@@ -1,5 +1,7 @@
 // Copia de Grupos/G1/mandos/esp32/esp32c3_mando/esp32c3_mando.ino (commit e2d4b36 del repositorio, 2026-11-30).
-// Sin cambios: programa de la ESP32-C3 del mando, del G1.
+// Dos cambios del G5, marcados «Cambio del G5»: la radio transmite con menos potencia
+// (8,5 dBm, menos corriente y menos calor en la Super Mini) y la línea de estado
+// muestra la temperatura del chip.
 // -----------------------------------------------------------------------------
 // G1 - ESP32-C3 SUPER MINI DEL MANDO
 //
@@ -179,6 +181,7 @@ void setup() {
   calibrarCentro();   // no tocar el joystick al encender
 
   WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);   // Cambio del G5: 8,5 dBm alcanzan para una sala
   WiFi.disconnect();
   esp_wifi_set_channel(CANAL_WIFI, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() != ESP_OK) Serial.println("Error iniciando ESP-NOW");
@@ -209,11 +212,11 @@ void loop() {
   uint32_t ahora = millis();
   if (ahora - dep > 500) {
     dep = ahora;
-    Serial.printf("J%d seq=%3u X=%4d Y=%4d B=%u A=%u | respuestas=%lu reenviadas=%lu descartadas=%lu fallos=%lu\n",
+    Serial.printf("J%d seq=%3u X=%4d Y=%4d B=%u A=%u | respuestas=%lu reenviadas=%lu descartadas=%lu fallos=%lu temp=%.0fC\n",   // Cambio del G5: temp
                   ultima[1], ultima[2], (int8_t)ultima[3], (int8_t)ultima[4],
                   ultima[5], ultima[6], (unsigned long)respuestas,
                   (unsigned long)reenviadas, (unsigned long)descartadas,
-                  (unsigned long)envios_fallidos);
+                  (unsigned long)envios_fallidos, temperatureRead());
     if (!SIN_FPGA && ahora - ultima_solicitud > 1000)
       Serial.println("Sin '?' de la FPGA en 1 s: revisar GPIO20, GND y que la FPGA este cargada");
     if (!SIN_FPGA && ahora - ultima_trama > 1000)

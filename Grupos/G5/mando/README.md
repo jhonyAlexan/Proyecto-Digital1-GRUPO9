@@ -1,6 +1,6 @@
 # Mando completo: joystick, IMU y empaquetador
 
-> **Estado:** En progreso. El mando completo pasa su testbench (446 comprobaciones) y la síntesis para la Tang Nano 9K; falta la prueba en la placa (sección 7).
+> **Estado:** En progreso. El mando completo pasa su testbench (446 comprobaciones) y la síntesis para la Tang Nano 9K, como jugador 1 y como jugador 2. En la placa ya responde los `?` y envía 100 tramas por segundo con los ejes de la palanca (sección 7.6). Falta la prueba completa con la ESP32-C3, la IMU y la batería (secciones 7.1 a 7.4).
 
 ## 1. Qué hay en esta carpeta
 
@@ -15,7 +15,8 @@ Aquí se junta en una sola FPGA todo lo que va dentro de un mando: el joystick, 
 | Maestro SPI y detector de golpe | [`rtl/g3/`](rtl/g3/) | Copia del G3 | Ninguno |
 | Empaquetador y UART | [`rtl/g1/`](rtl/g1/) | Copia del G1 | Una entrada `disparo` en el empaquetador, marcada «Cambio del G5» |
 | Prueba en la Tang Nano 9K | [`rtl/placas/tangnano9k/`](rtl/placas/tangnano9k/) | G5 | Nuevo |
-| Programa de la ESP32-C3 | [`esp32c3/mando_c3/mando_c3.ino`](esp32c3/mando_c3/mando_c3.ino) | Copia del G1 | Ninguno |
+| Programa de la ESP32-C3 | [`esp32c3/mando_c3/mando_c3.ino`](esp32c3/mando_c3/mando_c3.ino) | Copia del G1 | Radio a 8,5 dBm y temperatura en la línea de estado, marcados «Cambio del G5» |
+| Programa para una ESP32 normal | [`esp32/mando_esp32_sin_radio/`](esp32/mando_esp32_sin_radio/mando_esp32_sin_radio.ino) | G5, a partir del programa del G1 | Pines de la ESP32 normal y radio apagada; solo para probar la FPGA (plan B de la sección 7) |
 
 Cada copia dice en su primera línea de qué archivo y de qué commit sale. Las copias evitan que un cambio en otra carpeta rompa el mando sin que nadie lo note.
 
@@ -112,31 +113,127 @@ Para comprobar que el testbench detecta errores, se probó con la trama casi enc
 
 ```bash
 cd rtl
-make syn
+make syn                # mando del jugador 1: build/j1/tangnano9k.fs
+make syn JUGADOR=2      # mando del jugador 2: build/j2/tangnano9k.fs
 make recursos
 ```
 
-| Recurso | Usado |
+`JUGADOR` cambia el parámetro del mismo nombre en `top_mando_tangnano9k.v` sin editar el archivo, y cada jugador tiene su carpeta en `build/`, así que no se mezclan. Ese número viaja en el byte 1 de cada trama y es el que usa la consola para saber de quién es. Cualquier otro valor se rechaza.
+
+| Recurso | Usado (jugador 1) |
 |---|---|
 | IOB | 15 de 276 |
 | LUT4 | 1414 de 8640 (16 %) |
 | ALU | 488 de 6480 |
 | DFF | 516 de 6480 |
-| Frecuencia máxima | 44,65 MHz (el reloj es de 27 MHz) |
+| Frecuencia máxima | 44,65 MHz el jugador 1 y 42,15 MHz el jugador 2 (el reloj es de## 7. Prueba en la placa
 
-## 7. Prueba en la placa
+La prueba tiene cuatro partes y se hace en orden: preparar las placas (7.1), probar con los cables USB y el monitor serie (7.2), probar con la batería (7.3) y guardar la evidencia (7.4). La tabla 7.5 dice qué hacer si algo falla.
 
-1. **ESP32-C3.** Abrir [`mando_c3.ino`](esp32c3/mando_c3/mando_c3.ino) en el IDE de Arduino, con la placa «ESP32C3 Dev Module» y «USB CDC On Boot: Enabled». `JUGADOR` en 1 y `SIN_FPGA` en `false`. Cargarlo sin tocar la palanca, porque al encender mide el centro.
-2. **FPGA.** `make config` en `rtl/`.
-3. **Cables.** Los de la sección 4, con todo desconectado. GND común entre las dos placas y el sensor.
-4. **Qué debe verse:**
+### 7.1 Preparación
 
-| Comprobación | Qué debe pasar |
+| Paso | Qué se hace | Por qué |
+|---|---|---|
+| 1 | Con la Tang Nano 9K por USB: `cd rtl` y `make config-flash` (para el jugador 2: `make config-flash JUGADOR=2`) | Deja el diseño guardado en la flash de la tarjeta. Con `make config` se borra al quitar el cable, y con la batería no habría diseño |
+| 2 | En el IDE de Arduino abrir [`mando_c3.ino`](esp32c3/mando_c3/mando_c3.ino), con la placa «ESP32C3 Dev Module» y **«USB CDC On Boot: Enabled»**. `JUGADOR` en 1 (o 2) y `SIN_FPGA` en `false` | Con «Disabled» el monitor serie no muestra nada y el texto sale por GPIO21, el mismo cable que va a la FPGA. El IDE lo vuelve a poner en «Disabled» cada vez que se cambia de placa: revisarlo antes de cada carga |
+| 3 | Cargar el programa **sin tocar la palanca** | Al arrancar mide el centro de los ejes |
+| 4 | Desconectar todo y cablear la sección 4: UART (29 → GPIO20, 30 ← GPIO21), BMI160 (25 a 28 y 3V3), joystick (GPIO0, GPIO1, GPIO10 y 3V3) y GND común | Cablear con todo apagado evita cortos mientras se mueven los cables |
+
+Si la carga de la ESP32-C3 falla con «No serial data received», se mantiene oprimido BOOT, se oprime y suelta RST, y se suelta BOOT: la C3 entra en modo de carga. En Linux, `ls -l /dev/serial/by-id/` muestra qué puerto es cada placa: «Espressif» es la C3 y «SIPEED» la Tang Nano.
+
+**Plan B:** si la ESP32-C3 no funciona o se calienta demasiado, sirve una ESP32 normal con [`mando_esp32_sin_radio.ino`](esp32/mando_esp32_sin_radio/mando_esp32_sin_radio.ino) (placa «ESP32 Dev Module»). Su UART usa GPIO16 (desde el pin 29) y GPIO17 (hacia el pin 30), y el joystick va a GPIO34, GPIO35 y GPIO13. La FPGA no cambia. Así se hizo la prueba del 1 de diciembre (7.6).
+
+### 7.2 Prueba con USB
+
+Las dos placas conectadas al PC y el monitor serie de la C3 abierto a 115 200. La C3 escribe una línea cada medio segundo.
+
+| # | Comprobación | Qué debe pasar |
+|---|---|---|
+| 1 | Arranque | El monitor muestra `G1 mando C3 J1 listo (con FPGA)` y luego una línea de estado cada medio segundo |
+| 2 | Temperatura | `temp=` se estabiliza en los primeros 3 minutos por debajo de unos 60 °C. Si pasa de 70 °C, desconectar la C3 (sección 7.5) |
+| 3 | Comunicación | LED 0 encendido |
+| 4 | Tramas | LED 3 se prende y se apaga una vez por segundo. En cada línea `respuestas` y `reenviadas` suben 50, `descartadas` no sube y `fallos` queda en 0 |
+| 5 | Eje X | Palanca a la derecha: `X` llega a 127 y se prende el LED 4. A la izquierda: −127 y LED 5 |
+| 6 | Eje Y | Palanca arriba y abajo: `Y` recorre de −127 a 127 |
+| 7 | Botón | Al hundir la palanca: LED 2 y `B=1` |
+| 8 | Golpe de prueba | Al presionar S2: LED 1 y `A=1` |
+| 9 | Golpe con la IMU | Al sacudir el BMI160 con fuerza: LED 1 durante unos 150 ms. En el monitor, `A=1` puede no alcanzar a salir, porque la línea se escribe cada medio segundo: la evidencia es el LED |
+| 10 | Falla de la solicitud | Al soltar el cable del pin 29, el LED 0 se apaga en menos de un segundo y el monitor dice `Sin '?' de la FPGA en 1 s`. Al reconectarlo vuelve todo |
+| 11 | Falla de la respuesta | Al soltar el cable del pin 30, el LED 0 se apaga. Al reconectarlo se vuelve a prender |
+| 12 | Reset | Al oprimir S1, el mando vuelve a funcionar solo en menos de un segundo |
+
+### 7.3 Prueba con batería
+
+Sirve para saber, antes de diseñar la PCB, si el mando funciona con la batería 18650 y el módulo de carga MH-CD42 (chip IP5306). Ese módulo apaga su salida de 5 V si la carga consume menos de 45 mA durante 32 s. Si el mando consume menos, se apagaría solo.
+
+**Antes de conectar:**
+
+- **Desconectar los dos cables USB.** Con un USB conectado, los 5 V del PC y los del módulo quedan unidos. En la PCB eso lo evitan unos diodos; en esta prueba no hay.
+- **Revisar dos veces la polaridad de la batería.** Al revés se daña el módulo.
+- Tiene que estar hecho el paso 1 de 7.1 (`make config-flash`): sin USB, la Tang Nano solo arranca con lo que tenga en su flash.
+
+| Desde | Hasta |
 |---|---|
-| Comunicación | LED 0 encendido |
-| Tramas | LED 3 se prende y se apaga; el monitor serie de la ESP32-C3 (115 200) muestra `respuestas` y `reenviadas` subiendo, unas 100 por segundo cada una |
-| Ejes | Al mover la palanca, los LEDs 4 y 5 y los valores X e Y del monitor serie cambian |
-| Botón | LED 2 y `B=1` en el monitor serie |
-| Golpe de prueba | Al presionar S2: LED 1 y `A=1` en el monitor serie |
-| Golpe con la IMU | Al sacudir el BMI160: LED 1 y `A=1` durante unos 150 ms |
-| Falla y recuperación | Al soltar el cable del pin 29, el LED 0 se apaga; al reconectarlo vuelve |
+| Batería 18650 + | BAT del MH-CD42 |
+| Batería 18650 − | Un GND del MH-CD42 (los tres GND del módulo están unidos por dentro) |
+| OUT-5V del MH-CD42 | El pin marcado 5V en la Tang Nano 9K y el pin 5V de la ESP32-C3 |
+| Otro GND del MH-CD42 | GND de la Tang Nano 9K y GND de la ESP32-C3 |
+
+El joystick y el BMI160 quedan como en 7.2: se alimentan del 3V3 de su placa.
+
+| # | Comprobación | Qué debe pasar |
+|---|---|---|
+| 13 | Encendido | Una pulsación corta de KEY prende los LEDs de nivel del módulo y la salida. Las dos placas arrancan solas: LED 0 encendido y LED 3 parpadeando |
+| 14 | No se apaga solo | Durante 2 minutos, más que los 32 s del módulo, LED 0 y LED 3 siguen igual. Si todo se apaga cerca de los 32 s, anotar «se apaga solo»: la PCB tendrá que corregirlo |
+| 15 | Funciona con batería | La palanca prende los LEDs 4 y 5, y S2 el LED 1 |
+| 16 | Apagado | Dos pulsaciones cortas de KEY apagan la salida |
+
+Con la batería no hay monitor serie. Los LEDs son la evidencia.
+
+### 7.4 Evidencia
+
+| Qué | Nombre del archivo |
+|---|---|
+| Video de menos de un minuto con las comprobaciones 5 a 10 | En YouTube (no en el repositorio), con el enlace en 7.6 |
+| Foto del monitor serie con X o Y en un extremo y `temp=` visible | `fotos/prueba_7dic_monitor.jpg` |
+| Foto del montaje completo, con los cables visibles | `fotos/prueba_7dic_montaje.jpg` |
+| Foto o video corto con la batería y los LEDs encendidos pasados los 32 s | `fotos/prueba_7dic_bateria.jpg` |
+
+Cada resultado se anota con el número de la comprobación (1 a 16): «pasa», «falla» o «no se probó», y qué se vio.
+
+### 7.5 Si algo falla
+
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| El monitor serie no muestra nada | «USB CDC On Boot» quedó en «Disabled», o el puerto no es el de la C3 | Revisar el menú Herramientas y el puerto con `ls -l /dev/serial/by-id/`, y volver a cargar |
+| «Puerto ocupado» al abrir el monitor o cargar | Otro programa tiene el puerto abierto | Cerrar otros monitores serie. Si sigue: `sudo systemctl stop ModemManager` |
+| `Sin '?' de la FPGA en 1 s` | No llega la solicitud: cable del pin 29 a GPIO20, GND común, o la FPGA sin diseño | Revisar ese cable y GND, y repetir `make config-flash` |
+| `respuestas` sube pero el LED 0 está apagado | La respuesta no llega a la FPGA: cable de GPIO21 al pin 30 | Cambiar ese cable |
+| X y Y quedan en 4095, o no se mueven | El joystick no tiene 3V3 o GND (el 2 de diciembre fue un cable de GND roto) | Cambiar los cables de alimentación del joystick |
+| A la derecha se prende el LED 5 y no el 4 | El joystick está montado al revés | Poner `INVERTIR_X` (o `INVERTIR_Y`) en `true` y volver a cargar |
+| `temp=` pasa de 70 °C o la C3 quema al tocarla | La radio calienta la C3 | Desconectarla. Revisar que la línea de estado muestre `temp=`: si no, la C3 tiene el programa viejo, sin la potencia de 8,5 dBm. Si sigue igual con 8,5 dBm, usar el plan B (7.1) |
+| Con la batería, todo se apaga cerca de los 32 s | El mando consume menos de 45 mA y el módulo lo corta | Anotarlo: la PCB tendrá que mantener el consumo encima de ese límite |
+| Con la batería la FPGA no hace nada | La Tang Nano no tiene el diseño en su flash | `make config-flash` con el USB y repetir |
+
+### 7.6 Resultados
+
+**1 de diciembre, con una ESP32 normal.** La ESP32-C3 todavía no funcionaba, así que se usó una ESP32 normal con [`mando_esp32_sin_radio.ino`](esp32/mando_esp32_sin_radio/mando_esp32_sin_radio.ino): el mismo programa, con otros pines y la radio apagada. Para probar la FPGA no hace falta la radio, porque la ESP32 responde los `?`, recibe las tramas y las muestra en el monitor serie.
+
+| Comprobación | Resultado |
+|---|---|
+| Solicitudes | `respuestas` sube 50 en cada línea: la ESP32 responde 100 `?` por segundo |
+| Tramas | `reenviadas` sube igual: 100 tramas por segundo con el XOR correcto, unas 27 000 seguidas |
+| Tramas descartadas | `descartadas` = 1 desde el arranque y no sube más; lo más probable es que la ESP32 empezara a escuchar a mitad de una trama |
+| Ejes | Con la palanca en una esquina, el monitor muestra X = 127 y Y = −127. Esos valores vienen de la trama que armó la FPGA, así que el dato hizo el camino completo: ESP32, joystick de la FPGA, empaquetador y de vuelta a la ESP32 |
+| Botón, golpes, fallas y batería | No se probaron ese día |
+
+**2 de diciembre, con la ESP32-C3 Super Mini.** Primero se probó la C3 sola, sin la FPGA: USB, LED, ADC de los dos ejes, botón, UART1 con GPIO20 unido a GPIO21 y búsqueda de redes Wi-Fi. Todo respondió, y con la radio apagada la temperatura interna se quedó en unos 37 °C. Después, con `mando_c3.ino` todavía sin el cambio de potencia y con la FPGA:
+
+| Comprobación | Resultado |
+|---|---|
+| Solicitudes y tramas | `respuestas` y `reenviadas` suben 50 en cada línea, igual que con la ESP32 normal |
+| Radio | `fallos` = 0: la C3 acepta cada envío por ESP-NOW. Falta comprobar que lleguen a la consola |
+| Ejes | Con la palanca quieta el monitor muestra X = 0 y Y = 0, como se espera; no se alcanzó a moverla |
+| Temperatura | La C3 se calentó rápido con la radio enviando 100 tramas por segundo a la potencia de fábrica. Por eso el programa ahora transmite a 8,5 dBm |
+
+Una de las dos ESP32-C3 del equipo se calentó en la primera prueba y está por revisar.

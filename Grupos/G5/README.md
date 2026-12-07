@@ -157,6 +157,12 @@ Esta sección registra los avances, implementaciones, pruebas y aportes del equi
 | 2026-11-29 | James Velasquez Boyaca | Audio · Prueba en la Tang Nano 9K (módulo superior, pines, testbench de 11 comprobaciones y síntesis), resultados de la prueba física, driver en C y fórmulas. (`2d52286`) | Hecho |
 | 2026-11-29 | James Velasquez Boyaca | Joystick · README de los mandos inalámbricos (secciones 2 a 6): tres figuras a mano, el flujo en draw.io y los resultados de la prueba en placa. (`ba75b6e`) | Hecho |
 | 2026-11-29 | James Velasquez Boyaca | Equipo · Registro de avances completo, estado de la documentación y decisiones de los mandos. | Hecho |
+| 2026-11-30 | Andrés Alejandro González Vargas | Audio · Etapa de implementación del README actualizada. (`b9d1d1d`) | Hecho |
+| 2026-12-01 | James Velasquez Boyaca | Mando · Unión del joystick, la IMU y el empaquetador en `Grupos/G5/mando`, con testbench de 446 comprobaciones y síntesis para la Tang Nano 9K. (`d3c7d18`) | Hecho |
+| 2026-12-01 | James Velasquez Boyaca | Mando · Prueba en placa con una ESP32 normal: 100 solicitudes y 100 tramas por segundo, con los ejes de la palanca en la trama. | Hecho |
+| 2026-12-02 | Andrés Alejandro González Vargas | Audio · Driver en C documentado (`audio.h`) y casos de borde de los registros en el README (2.4, 3.2 y 6.6). (`c7d95ac`, `a5e0cfe`) | Hecho |
+| 2026-12-02 | James Velasquez Boyaca | Mando · Prueba de la ESP32-C3 con la FPGA: responde y reenvía las tramas; faltó mover la palanca y la C3 se calentó. | Hecho |
+| 2026-12-06 | James Velasquez Boyaca | Mando · Preparación de la prueba completa: jugador 1 o 2 desde el `Makefile`, diseño en la flash, radio a 8,5 dBm, programa de respaldo para una ESP32 normal y procedimiento con batería. | Hecho |
 
 ## Uso de herramientas de IA
 

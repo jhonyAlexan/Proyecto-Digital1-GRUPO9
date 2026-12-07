@@ -1,10 +1,13 @@
 # Mando completo (joystick G5, IMU G3 y empaquetador G1): simulación y prueba en la Tang Nano 9K.
-#   make           simula el mando con modelos de la ESP32-C3 y del BMI160: PASA o NO PASA
-#   make wave      abre las formas de onda en GTKWave
-#   make syn       sintetiza, ubica y empaqueta: build/tangnano9k.fs
-#   make recursos  muestra los recursos usados y la frecuencia máxima
-#   make config    carga el diseño en la tarjeta (se pierde al desconectarla)
-#   make clean     borra lo generado
+#   make                simula el mando con modelos de la ESP32-C3 y del BMI160: PASA o NO PASA
+#   make wave           abre las formas de onda en GTKWave
+#   make syn            sintetiza, ubica y empaqueta el mando del jugador 1: build/j1/tangnano9k.fs
+#   make recursos       muestra los recursos usados y la frecuencia máxima
+#   make config         carga el diseño en la tarjeta (se pierde al desconectarla)
+#   make config-flash   lo guarda en la flash de la tarjeta: arranca solo, también con batería
+#   make clean          borra lo generado
+# Para el mando del jugador 2 se agrega JUGADOR=2 a syn, recursos, config y config-flash
+# (por ejemplo: make config-flash JUGADOR=2). No hay que editar ningún archivo.
 # El joystick se usa desde su carpeta (../../joystick/rtl), sin copiarlo.
 JOY = ../../joystick/rtl
 RTL = mando.v ventana_tramas.v imu_golpe.v \
@@ -16,7 +19,11 @@ RTL = mando.v ventana_tramas.v imu_golpe.v \
 TB  = tb_mando.v
 IVERILOG = iverilog -g2012 -Wall -Wno-timescale
 PLACA = placas/tangnano9k
-B = build
+JUGADOR ?= 1
+ifeq ($(filter $(JUGADOR),1 2),)
+$(error JUGADOR debe ser 1 o 2)
+endif
+B = build/j$(JUGADOR)
 
 # Activa el entorno del curso si está instalado (igual que en el laboratorio FemtoRV)
 ifneq ($(shell command -v digital-logic-design 2>/dev/null),)
@@ -39,8 +46,9 @@ wave: sim
 
 $(B)/tangnano9k.fs: $(RTL) $(PLACA)/top_mando_tangnano9k.v $(PLACA)/tangnano9k.cst
 	mkdir -p $(B)
-	$(RUN) yosys -q -p "synth_gowin -top top_mando_tangnano9k -json $(B)/tangnano9k.json" \
+	$(RUN) yosys -q -p "chparam -set JUGADOR $(JUGADOR) top_mando_tangnano9k; synth_gowin -top top_mando_tangnano9k -json $(B)/tangnano9k.json" \
 	  $(RTL) $(PLACA)/top_mando_tangnano9k.v -l $(B)/yosys.log
+	@echo "Mando del jugador $(JUGADOR)" > $(B)/jugador.txt
 	$(RUN) nextpnr-himbaechel --device GW1NR-LV9QN88PC6/I5 --vopt family=GW1N-9C \
 	  --vopt cst=$(PLACA)/tangnano9k.cst --freq 27 \
 	  --json $(B)/tangnano9k.json --write $(B)/tangnano9k_pnr.json -l $(B)/nextpnr.log 2> /dev/null \
@@ -56,7 +64,12 @@ recursos: $(B)/tangnano9k.fs
 config: $(B)/tangnano9k.fs
 	$(RUN) openFPGALoader -b tangnano9k $(B)/tangnano9k.fs
 
+config-flash: $(B)/tangnano9k.fs
+	$(RUN) openFPGALoader -b tangnano9k -f $(B)/tangnano9k.fs
+
 clean:
-	rm -rf tb_mando.vvp tb_mando.vcd $(B)
+	rm -rf tb_mando.vvp tb_mando.vcd build
+
+.PHONY: all sim wave syn recursos config config-flash clean
 
 .PHONY: all sim wave syn recursos config clean

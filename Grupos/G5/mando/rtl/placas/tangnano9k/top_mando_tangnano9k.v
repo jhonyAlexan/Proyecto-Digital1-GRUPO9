@@ -3,7 +3,8 @@
 //   LED 0: comunicación con la ESP32-C3     LED 1: golpe (IMU o S2)
 //   LED 2: botón del joystick               LED 3: cambia cada 50 tramas (unas 2 veces por segundo)
 //   LED 4: X > +32 (derecha)                LED 5: X < -32 (izquierda)
-// Para el mando del jugador 2 se cambia JUGADOR a 2 (y también en el programa de la C3).
+// Para el mando del jugador 2: make syn JUGADOR=2 (el Makefile cambia este parámetro sin
+// editar el archivo). En el programa de la C3 también va JUGADOR 2.
 module top_mando_tangnano9k #(
     parameter [3:0] JUGADOR = 4'd1
 ) (
