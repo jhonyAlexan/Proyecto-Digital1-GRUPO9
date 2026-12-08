@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1130" height="706" viewBox="0 0 1130 706" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="ah-1f5fa8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker><marker id="ah-0f766e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="ah-2a7a3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2a7a3b"/></marker><marker id="ah-6b3fa0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b3fa0"/></marker><marker id="ah-5f6368" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker></defs>
+<text x="14" y="26" font-size="18" font-weight="bold" fill="#202124" text-anchor="start">Adaptador de bus MMIO del periférico SPI Flash (G2) — peripheral_spi_flash</text>
+<text x="14" y="45" font-size="12" font-weight="normal" fill="#5f6368" text-anchor="start">Región 0x0045_0000 – 0x0045_000C. Mismo protocolo que los demás periféricos del SoC: el SoC elige la salida por cs; d_out se registra en el flanco cs &amp;&amp; rd.</text>
+<rect x="14" y="70" width="196" height="584" rx="8" fill="#1f5fa8" fill-opacity="0.05" stroke="#1f5fa8" stroke-width="1.8"/>
+<text x="112" y="92" font-size="13" font-weight="bold" fill="#1f5fa8" text-anchor="middle">SoC</text>
+<text x="112" y="107" font-size="11" font-weight="normal" fill="#1f5fa8" text-anchor="middle">FemtoRV32 + chip_select.v</text>
+<text x="204" y="145" font-size="11" font-weight="normal" fill="#202124" text-anchor="end">cs  (mem_addr[31:16] = 0x0045)</text>
+<text x="204" y="183" font-size="11" font-weight="normal" fill="#202124" text-anchor="end">addr[31:0]  (se usa [15:0])</text>
+<text x="204" y="330" font-size="11" font-weight="normal" fill="#202124" text-anchor="end">rd  (mem_rstrb)</text>
+<text x="204" y="367" font-size="11" font-weight="normal" fill="#202124" text-anchor="end">wmask[3:0]  (mem_wmask)</text>
+<text x="204" y="404" font-size="11" font-weight="normal" fill="#202124" text-anchor="end">d_in[31:0]  (mem_wdata)</text>
+<rect x="252" y="56" width="705" height="586" rx="10" fill="none" fill-opacity="1" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="262" y="74" font-size="13" font-weight="bold" fill="#0f766e" text-anchor="start">peripheral_spi_flash</text>
+<text x="950" y="74" font-size="11" font-weight="normal" fill="#5f6368" text-anchor="end">clk, rst: reloj único de 27 MHz para todos los bloques</text>
+<rect x="272" y="92" width="232" height="176" rx="6" fill="#0f766e" fill-opacity="0.07" stroke="#0f766e" stroke-width="1.8"/>
+<text x="282" y="110" font-size="11.5" font-weight="bold" fill="#0f766e" text-anchor="start">peripheral_spi_flash_addr_decoder</text>
+<text x="282" y="128" font-size="11" font-weight="normal" fill="#202124" text-anchor="start">sel = cs ? one-hot(addr[15:0]) : 0000</text>
+<text x="284" y="152" font-size="11.5" font-weight="bold" fill="#202124" text-anchor="start">0x00 →</text>
+<text x="332" y="152" font-size="11.5" font-weight="normal" fill="#202124" text-anchor="start">sel[0]  SPI_CTRL_STAT</text>
+<text x="284" y="171" font-size="11.5" font-weight="bold" fill="#202124" text-anchor="start">0x04 →</text>
+<text x="332" y="171" font-size="11.5" font-weight="normal" fill="#202124" text-anchor="start">sel[1]  SPI_CMD_ADDR</text>
+<text x="284" y="190" font-size="11.5" font-weight="bold" fill="#202124" text-anchor="start">0x08 →</text>
+<text x="332" y="190" font-size="11.5" font-weight="normal" fill="#202124" text-anchor="start">sel[2]  SPI_TX_DATA</text>
+<text x="284" y="209" font-size="11.5" font-weight="bold" fill="#202124" text-anchor="start">0x0C →</text>
+<text x="332" y="209" font-size="11.5" font-weight="normal" fill="#202124" text-anchor="start">sel[3]  SPI_RX_DATA</text>
+<text x="284" y="236" font-size="11" font-weight="normal" fill="#5f6368" text-anchor="start">otro offset o cs = 0  →  sel = 0000</text>
+<text x="284" y="256" font-size="10.5" font-weight="normal" fill="#5f6368" text-anchor="start">(compara addr[15:0] completo: sin alias)</text>
+<line x1="210" y1="150" x2="272" y2="150" stroke="#1f5fa8" stroke-width="1.9" marker-end="url(#ah-1f5fa8)"/>
+<line x1="210" y1="188" x2="272" y2="188" stroke="#1f5fa8" stroke-width="1.9" marker-end="url(#ah-1f5fa8)"/>
+<rect x="272" y="300" width="372" height="322" rx="6" fill="#0f766e" fill-opacity="0.05" stroke="#0f766e" stroke-width="1.8"/>
+<text x="282" y="318" font-size="11.5" font-weight="bold" fill="#0f766e" text-anchor="start">peripheral_spi_flash_register_control</text>
+<line x1="210" y1="335" x2="272" y2="335" stroke="#1f5fa8" stroke-width="1.9" marker-end="url(#ah-1f5fa8)"/>
+<line x1="210" y1="372" x2="272" y2="372" stroke="#1f5fa8" stroke-width="1.9" marker-end="url(#ah-1f5fa8)"/>
+<line x1="210" y1="409" x2="272" y2="409" stroke="#1f5fa8" stroke-width="1.9" marker-end="url(#ah-1f5fa8)"/>
+<path d="M388,268 L388,300" fill="none" stroke="#0f766e" stroke-width="1.9" marker-end="url(#ah-0f766e)"/>
+<text x="396" y="288" font-size="11" font-weight="normal" fill="#0f766e" text-anchor="start">sel[3:0] (one-hot)</text>
+<rect x="284" y="330" width="170" height="28" rx="4" fill="#fff" fill-opacity="1" stroke="#0f766e" stroke-width="1.4"/>
+<text x="293" y="349" font-size="11.5" font-weight="normal" fill="#202124" text-anchor="start">wr = cs &amp;&amp; (|wmask)</text>
+<rect x="284" y="366" width="348" height="84" rx="4" fill="#fff" fill-opacity="1" stroke="#0f766e" stroke-width="1.4"/>
+<text x="293" y="383" font-size="11" font-weight="bold" fill="#0f766e" text-anchor="start">Registros de escritura (flanco con wr &amp;&amp; sel[n])</text>
+<text x="293" y="401" font-size="11" font-weight="normal" fill="#202124" text-anchor="start">CTRL_STAT[1] → cs_hold</text>
+<text x="293" y="418" font-size="11" font-weight="normal" fill="#202124" text-anchor="start">CMD_ADDR → cmd[7:0] | flash_addr[23:0]   (solo si busy = 0)</text>
+<text x="293" y="435" font-size="11" font-weight="normal" fill="#202124" text-anchor="start">TX_DATA → tx_data[7:0]   (solo si busy = 0)</text>
+<rect x="284" y="462" width="168" height="94" rx="4" fill="#fff" fill-opacity="1" stroke="#0f766e" stroke-width="1.4"/>
+<text x="293" y="479" font-size="11" font-weight="bold" fill="#0f766e" text-anchor="start">Generador de start</text>
+<text x="293" y="497" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">start &lt;= wr &amp; sel[0] &amp; d_in[0]</text>
+<text x="293" y="512" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">         &amp; !busy &amp; !start</text>
+<text x="293" y="532" font-size="11" font-weight="bold" fill="#0f766e" text-anchor="start">→ pulso de 1 ciclo</text>
+<text x="293" y="548" font-size="10" font-weight="normal" fill="#5f6368" text-anchor="start">(nunca 2 pulsos seguidos)</text>
+<rect x="464" y="462" width="168" height="150" rx="4" fill="#fff" fill-opacity="1" stroke="#0f766e" stroke-width="1.4"/>
+<text x="473" y="479" font-size="11" font-weight="bold" fill="#0f766e" text-anchor="start">Lectura registrada</text>
+<text x="473" y="497" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">si cs &amp;&amp; rd:</text>
+<text x="473" y="512" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">d_out &lt;= mux(sel)</text>
+<text x="473" y="530" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">CTRL_STAT =</text>
+<text x="473" y="545" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">{done_rd, busy_rd,</text>
+<text x="473" y="560" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start"> cs_hold}</text>
+<text x="473" y="578" font-size="10" font-weight="normal" fill="#6b3fa0" text-anchor="start">busy_rd = busy | start</text>
+<text x="473" y="592" font-size="10" font-weight="normal" fill="#6b3fa0" text-anchor="start">done_rd = done &amp; ~start</text>
+<text x="473" y="606" font-size="9.5" font-weight="normal" fill="#5f6368" text-anchor="start">(sin 'done' viejo tras start)</text>
+<path d="M548,612 L548,672 L112,672 L112,656" fill="none" stroke="#1f5fa8" stroke-width="1.9" marker-end="url(#ah-1f5fa8)"/>
+<text x="330" y="665" font-size="11.5" font-weight="normal" fill="#1f5fa8" text-anchor="middle">d_out[31:0]  (registrada; el CPU la consume un ciclo después de rd)</text>
+<rect x="748" y="300" width="196" height="322" rx="6" fill="#2a7a3b" fill-opacity="0.05" stroke="#2a7a3b" stroke-width="1.8"/>
+<text x="758" y="318" font-size="11.5" font-weight="bold" fill="#2a7a3b" text-anchor="start">spi_flash_controller</text>
+<text x="758" y="332" font-size="10.5" font-weight="normal" fill="#5f6368" text-anchor="start">(núcleo FSMD, Modo 0)</text>
+<rect x="758" y="342" width="176" height="44" rx="4" fill="#fff" fill-opacity="1" stroke="#2a7a3b" stroke-width="1.4"/>
+<text x="767" y="359" font-size="11" font-weight="bold" fill="#2a7a3b" text-anchor="start">spi_tick_gen</text>
+<text x="767" y="375" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">sclk_tick cada 4 ciclos</text>
+<rect x="758" y="394" width="176" height="66" rx="4" fill="#fff" fill-opacity="1" stroke="#2a7a3b" stroke-width="1.4"/>
+<text x="767" y="411" font-size="11" font-weight="bold" fill="#2a7a3b" text-anchor="start">spi_fsm_control</text>
+<text x="767" y="427" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">5 estados · tabla T0-T12</text>
+<rect x="758" y="468" width="176" height="66" rx="4" fill="#fff" fill-opacity="1" stroke="#2a7a3b" stroke-width="1.4"/>
+<text x="767" y="485" font-size="11" font-weight="bold" fill="#2a7a3b" text-anchor="start">spi_datapath</text>
+<text x="767" y="501" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">len(cmd)=1,2,4,5 · shift</text>
+<text x="767" y="521" font-size="10.5" font-weight="normal" fill="#202124" text-anchor="start">sincronizador 2-FF en miso</text>
+<text x="767" y="552" font-size="10.5" font-weight="normal" fill="#5f6368" text-anchor="start">done retenido hasta nuevo start</text>
+<text x="767" y="570" font-size="10.5" font-weight="normal" fill="#5f6368" text-anchor="start">rx_data = último byte recibido</text>
+<line x1="644" y1="342" x2="748" y2="342" stroke="#0f766e" stroke-width="1.9" marker-end="url(#ah-0f766e)"/>
+<text x="696" y="338" font-size="10.5" font-weight="normal" fill="#0f766e" text-anchor="middle">start</text>
+<line x1="644" y1="364" x2="748" y2="364" stroke="#0f766e" stroke-width="1.9" marker-end="url(#ah-0f766e)"/>
+<text x="696" y="360" font-size="10.5" font-weight="normal" fill="#0f766e" text-anchor="middle">cs_hold</text>
+<line x1="644" y1="386" x2="748" y2="386" stroke="#0f766e" stroke-width="1.9" marker-end="url(#ah-0f766e)"/>
+<text x="696" y="382" font-size="10.5" font-weight="normal" fill="#0f766e" text-anchor="middle">cmd[7:0]</text>
+<line x1="644" y1="408" x2="748" y2="408" stroke="#0f766e" stroke-width="1.9" marker-end="url(#ah-0f766e)"/>
+<text x="696" y="404" font-size="10.5" font-weight="normal" fill="#0f766e" text-anchor="middle">addr[23:0]</text>
+<line x1="644" y1="430" x2="748" y2="430" stroke="#0f766e" stroke-width="1.9" marker-end="url(#ah-0f766e)"/>
+<text x="696" y="426" font-size="10.5" font-weight="normal" fill="#0f766e" text-anchor="middle">tx_data[7:0]</text>
+<line x1="748" y1="486" x2="644" y2="486" stroke="#2a7a3b" stroke-width="1.9" marker-end="url(#ah-2a7a3b)"/>
+<text x="696" y="482" font-size="10.5" font-weight="normal" fill="#2a7a3b" text-anchor="middle">busy</text>
+<line x1="748" y1="508" x2="644" y2="508" stroke="#2a7a3b" stroke-width="1.9" marker-end="url(#ah-2a7a3b)"/>
+<text x="696" y="504" font-size="10.5" font-weight="normal" fill="#2a7a3b" text-anchor="middle">done</text>
+<line x1="748" y1="530" x2="644" y2="530" stroke="#2a7a3b" stroke-width="1.9" marker-end="url(#ah-2a7a3b)"/>
+<text x="696" y="526" font-size="10.5" font-weight="normal" fill="#2a7a3b" text-anchor="middle">rx_data[7:0]</text>
+<rect x="1022" y="372" width="102" height="178" rx="8" fill="#f1f3f4" fill-opacity="1" stroke="#5f6368" stroke-width="1.8"/>
+<text x="1073" y="396" font-size="12.5" font-weight="bold" fill="#202124" text-anchor="middle">Flash</text>
+<text x="1073" y="411" font-size="11.5" font-weight="normal" fill="#202124" text-anchor="middle">W25Q64JV</text>
+<text x="1073" y="428" font-size="10.5" font-weight="normal" fill="#5f6368" text-anchor="middle">(SPI Modo 0)</text>
+<line x1="944" y1="458" x2="1022" y2="458" stroke="#2a7a3b" stroke-width="1.9" marker-end="url(#ah-2a7a3b)"/>
+<text x="983" y="452" font-size="10.5" font-weight="normal" fill="#2a7a3b" text-anchor="middle">spi_cs_n</text>
+<line x1="944" y1="484" x2="1022" y2="484" stroke="#2a7a3b" stroke-width="1.9" marker-end="url(#ah-2a7a3b)"/>
+<text x="983" y="478" font-size="10.5" font-weight="normal" fill="#2a7a3b" text-anchor="middle">spi_sclk</text>
+<line x1="944" y1="510" x2="1022" y2="510" stroke="#2a7a3b" stroke-width="1.9" marker-end="url(#ah-2a7a3b)"/>
+<text x="983" y="504" font-size="10.5" font-weight="normal" fill="#2a7a3b" text-anchor="middle">spi_mosi</text>
+<line x1="1022" y1="536" x2="944" y2="536" stroke="#2a7a3b" stroke-width="1.9" marker-end="url(#ah-2a7a3b)"/>
+<text x="983" y="530" font-size="10.5" font-weight="normal" fill="#2a7a3b" text-anchor="middle">spi_miso</text>
+<text x="14" y="698" font-size="11" font-weight="normal" fill="#5f6368" text-anchor="start">Cuatro registros de 32 bits. La escritura se habilita con cualquier bit de wmask; RX_DATA es de solo lectura.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo3ZDc3NjRmZi0zNjQ5LTQ4YmItYWNkZS1hNzk5Y2M1NjY5NTMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaEp/psI+r5qMKjv7GHbHG/UAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1NTUyY2NmOC1iNTk2LTQxZjItOTFiYy03ZmE4OGVhYWI3NzJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoXlpeYrnhCMG1ACFumxNsDwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggGeo8wQ7wL2iSeiV/wPT2oG9j0UMf4sZjUouuFoe3gt+kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaEnLrX8Qgu4/lNEGnmvRpRYAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIA8dB5YiEE3VF7GKSyYczVKIc/MPA1s5NGlSfhn65ZA3ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTbuZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjdkNzc2NGZmLTM2NDktNDhiYi1hY2RlLWE3OTljYzU2Njk1My9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmMyMWMwYTRhLTM5NWUtNDcyOS05MmUyLTNhZjNhMzkwZjc5OXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAZ6jzBDvAvaJJ6JX/A9Pagb2PRQx/ixmNSi64Wh7eC36JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggjQLvoTWNtgABefgHLsrqvwdlg/YiO81AFVIGxzhQN0+iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggTp2wiR5r225j2CEo6agJh7ubEbkesCEcSREOT6PtROh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQN9uARuQ2QSXHONzO0MuNLEbx2qzo6Mb+N5DaHXkoJoqpGQ/eCOirW4Wfmj9/gXRivx4vBVlXjyZ8kCzBEFSgXU=</c2pa:manifest></metadata></svg>
