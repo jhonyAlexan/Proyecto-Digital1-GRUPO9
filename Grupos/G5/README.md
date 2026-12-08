@@ -15,7 +15,7 @@ G5/
 ├── README.md         Este archivo: resumen, decisiones, estado y registro de avances
 ├── joystick/
 │   ├── README.md     Documentación del periférico, en el orden del flujo de diseño
-│   ├── diagramas/    Caja negra, bloques, flujo y máquinas de estado
+│   ├── diagramas/    Caja negra, bloques, tiempos, flujo, arquitectura, máquinas de estado y ASMD
 │   ├── rtl/          Verilog del mando, testbench, Makefile y prueba en la Tang Nano 9K
 │   ├── firmware/     Sin uso: el mando no tiene procesador
 │   └── esp32/        Programas de la ESP32: lectura inicial y respuesta a la solicitud
@@ -163,6 +163,7 @@ Esta sección registra los avances, implementaciones, pruebas y aportes del equi
 | 2026-12-02 | Andrés Alejandro González Vargas | Audio · Driver en C documentado (`audio.h`) y casos de borde de los registros en el README (2.4, 3.2 y 6.6). (`c7d95ac`, `a5e0cfe`) | Hecho |
 | 2026-12-02 | James Velasquez Boyaca | Mando · Prueba de la ESP32-C3 con la FPGA: responde y reenvía las tramas; faltó mover la palanca y la C3 se calentó. | Hecho |
 | 2026-12-06 | James Velasquez Boyaca | Mando · Preparación de la prueba completa: jugador 1 o 2 desde el `Makefile`, diseño en la flash, radio a 8,5 dBm, programa de respaldo para una ESP32 normal y procedimiento con batería. | Hecho |
+| 2026-12-07 | James Velasquez Boyaca | Joystick · Diagramas de tiempos del ciclo de 10 ms (trama a los 5 ms y a los 9,5 ms), arquitectura de control y ruta de datos y ASMD del ensamblador, en draw.io con su fuente; figuras renumeradas en el orden del flujo de diseño. | Hecho |
 
 ## Uso de herramientas de IA
 

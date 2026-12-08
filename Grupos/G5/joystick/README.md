@@ -312,13 +312,53 @@ La Tang Nano 9K utiliza un reloj de 27 MHz en el pin 52. Los pines 28 y 29 está
 | Validador | Compara el XOR y el jugador; da `cargar_p1` o `cargar_p2`, o `checksum_error` |
 | Registros X e Y | Guarda X, Y y el botón en el mismo ciclo y los entrega por dirección |
 
+#### Diagrama de tiempos
+
+En el mando, la FPGA usa un solo cable hacia la ESP32-C3 para dos cosas: la solicitud `?` de este periférico y la trama de 8 bytes del empaquetador. `mando.v` une las dos salidas con un AND (`uart_tx = tx_solicitud & tx_tramas`), porque las dos reposan en 1; si salen al mismo tiempo, los bits se mezclan. Por eso `ventana_tramas.v` da el pulso `disparo` 5 ms (`RETARDO_TRAMA`) después de que empieza cada `?`, y con ese pulso sale la trama.
+
+Un byte 8N1 lleva 10 bits: inicio, 8 de datos y parada. A 115 200 baudios dura:
+
+```math
+T_{byte} = \frac{10}{115\,200\ \mathrm{bit/s}} \approx 0{,}087\ \mathrm{ms}
+```
+
+La respuesta de la ESP32-C3 y la trama tienen 8 bytes cada una:
+
+```math
+T_{8} = 8 \cdot T_{byte} \approx 0{,}694\ \mathrm{ms}
+```
+
+![Ciclo de 10 ms del mando](diagramas/fig3_tiempos.jpg)
+
+*Figura 3. Un ciclo de 10 ms con la trama a los 5 ms. La respuesta empieza 20 µs después del `?`, como en el banco de prueba (5.1). Cada `//` salta un tramo en el que no cambia nada. Archivo fuente: [`fig3_tiempos.drawio`](diagramas/fig3_tiempos.drawio).*
+
+La trama no puede tocar ningún `?`: tiene que empezar después de que termina uno y acabar antes de que empiece el siguiente.
+
+```math
+0{,}087\ \mathrm{ms} < t_{trama} < 10 - 0{,}694 = 9{,}306\ \mathrm{ms}
+```
+
+5 ms es la mitad del período: deja 4,9 ms libres antes de la trama y 4,3 ms después, así que aguanta corrimientos grandes hacia los dos lados. Además, a los 5 ms ya llegó la respuesta (a los 0,80 ms), así que la trama lleva la X y la Y de ese mismo ciclo.
+
+![La trama a los 9,5 ms](diagramas/fig4_choque.jpg)
+
+*Figura 4. Lo mismo si la trama saliera a los 9,5 ms. El tiempo 0 es el primer `?` después del reset. Archivo fuente: [`fig4_choque.drawio`](diagramas/fig4_choque.drawio).*
+
+A los 9,5 ms, la trama terminaría después de que empieza el siguiente `?`:
+
+```math
+9{,}5 + 0{,}694 = 10{,}194\ \mathrm{ms} > 10\ \mathrm{ms}
+```
+
+El `?` (de 10,000 a 10,087 ms) cae encima de los bytes 5 y 6 de la trama (botón y golpe, contando la cabecera `0xAA` como byte 0). La ESP32-C3 va leyendo la trama y no ve un `?` aparte, así que no responde. En este caso los ceros del `?` caen sobre bits que en esos dos bytes ya valen 0, porque botón y golpe solo usan el bit 0: la trama llega completa, pero la solicitud se pierde. Como pasa en todos los ciclos, X e Y se quedan con el último valor, los `?` de 10 a 100 ms quedan sin respuesta y a los 110 ms `comunicacion_ok` baja (T2 con `sin_respuesta` = 10).
+
 ### 3.4 Diagrama de flujo
 
 > **Estado:** Hecho.
 
-![Flujo de la FPGA del mando y de la ESP32](diagramas/fig3_flujo.jpg)
+![Flujo de la FPGA del mando y de la ESP32](diagramas/fig5_flujo.jpg)
 
-*Figura 3. Flujo de la FPGA del mando y de la ESP32. La FPGA hace dos tareas a la vez: pedir cada 10 ms y recibir cada byte. El funcionamiento es continuo y no tiene fin. Archivo fuente: [`fig3_flujo.drawio`](diagramas/fig3_flujo.drawio).*
+*Figura 5. Flujo de la FPGA del mando y de la ESP32. La FPGA hace dos tareas a la vez: pedir cada 10 ms y recibir cada byte. El funcionamiento es continuo y no tiene fin. Archivo fuente: [`fig5_flujo.drawio`](diagramas/fig5_flujo.drawio).*
 
 El ensamblador tiene además un tiempo máximo entre bytes de 1 ms: si un paquete se corta, lo descarta y vuelve a buscar `0xAA`, sin tocar X ni Y.
 
@@ -336,6 +376,12 @@ El ensamblador tiene además un tiempo máximo entre bytes de 1 ms: si un paquet
 
 El reinicio síncrono `rst`, activo en alto, tiene prioridad en todos los bloques.
 
+![Unidad de control y ruta de datos de joystick_mando](diagramas/fig6_arquitectura.jpg)
+
+*Figura 6. Arquitectura de `joystick_mando`: la tabla anterior, dibujada. Arriba, la unidad de control; abajo, la ruta de datos. Las flechas que bajan llevan las órdenes (las transferencias de la tabla de 3.6) y las que suben, las condiciones. Archivo fuente: [`fig6_arquitectura.drawio`](diagramas/fig6_arquitectura.drawio).*
+
+La solicitud no tiene estados con nombre: su control son las comparaciones `cuenta` = P − 1 y `sin_respuesta` = 10. Los registros X e Y tampoco tienen máquina: `cargar` habilita la escritura y `leer`, la lectura. `nuevo_dato` es `cargar_p1` o `cargar_p2` del validador: le avisa a la solicitud que llegó una respuesta válida y es el `cargar` de los registros.
+
 ### 3.6 Máquinas de estado
 
 > **Estado:** Hecho.
@@ -344,9 +390,9 @@ Las máquinas cambian de estado en el flanco de subida de `clk` y usan los valor
 
 #### Transmisor UART
 
-![Máquina de estados del transmisor UART](diagramas/fig4_fsm_transmisor.jpg)
+![Máquina de estados del transmisor UART](diagramas/fig7_fsm_transmisor.jpg)
 
-*Figura 4. Transmisor UART, dibujado a mano. Mientras `cuenta` ≠ 0 solo descuenta: cada bit dura 234 ciclos.*
+*Figura 7. Transmisor UART, dibujado a mano. Mientras `cuenta` ≠ 0 solo descuenta: cada bit dura 234 ciclos.*
 
 #### Receptor UART 8N1
 
@@ -358,7 +404,7 @@ Las máquinas cambian de estado en el flanco de subida de `clk` y usan los valor
 
 ![Transiciones del ensamblador de paquetes](diagramas/joystick_fsm_paquete.svg)
 
-**BUSCAR** acepta la cabecera `0xAA` cuando `rx_valid` está activo, pone el índice en 1 y el XOR en cero. **CAMPOS** guarda los bytes 1 a 6 y acumula su XOR; un `0xAA` en esos campos se procesa como dato. **CHECKSUM** compara el byte 7 con el XOR acumulado y vuelve a **BUSCAR**. Un `rx_frame_err` en cualquier estado, o 1 ms sin bytes con un paquete abierto, también devuelve a **BUSCAR**.
+**BUSCAR** acepta la cabecera `0xAA` cuando `rx_valid` está activo, pone el índice en 1 y el XOR en cero. **CAMPOS** guarda los bytes 1 a 6 y acumula su XOR; un `0xAA` en esos campos se procesa como dato. **CHECKSUM** compara el byte 7 con el XOR acumulado y vuelve a **BUSCAR**. Un `rx_frame_err` en cualquier estado, o 1 ms sin bytes con un paquete abierto, también devuelve a **BUSCAR**. El ASMD, con las acciones de cada camino, está al final de esta sección (Figura 8).
 
 #### Tabla de transferencias
 
@@ -394,6 +440,20 @@ Las condiciones usan `P` = `PERIODO_CICLOS` (270 000 en la placa) y `CB` = `CICL
 | T25 | Ensamblador | `rx_valid`, CHECKSUM, XOR correcto, otro jugador | estado ← BUSCAR, sin cargar |
 | T26 | Registros | `cargar` | `eje_x` ← byte 3; `eje_y` ← byte 4; `boton` ← byte 5 |
 | T27 | Registros | `leer` | `dato` ← X, Y o 0 según `dir`; `listo` ← 1 |
+
+#### ASMD del ensamblador
+
+![ASMD del ensamblador de paquetes](diagramas/fig8_asmd_ensamblador.jpg)
+
+*Figura 8. ASMD del ensamblador. Cada acción lleva la fila de la tabla que la describe (T19 a T25). Archivo fuente: [`fig8_asmd_ensamblador.drawio`](diagramas/fig8_asmd_ensamblador.drawio).*
+
+- Rectángulo: estado; dura un ciclo de reloj.
+- Rombo: decisión; la salida 1 es "sí".
+- Recuadro redondeado: acción que pasa solo por ese camino.
+- Óvalo: estado al que pasa en el siguiente flanco.
+- `←` cambia un registro en el flanco; `=` es una salida que vale 1 solo en ese ciclo. `cargar_p1`, `cargar_p2` y `checksum_error` salen del validador, sin registro.
+
+Los rombos siguen la prioridad del Verilog: primero `rx_frame_err`, luego `rx_valid` y al final la espera. `espera` = 1 ms quiere decir que `espera` llegó a `T_MAX_CICLOS` − 1 = 26 999. Los recuadros sin número no tienen fila propia en la tabla: `espera` ← 0 lo hace cualquier byte válido (en el Verilog va antes del `case`, así que pasa en los tres estados; en CAMPOS va dentro de T21), y `espera` ← `espera` + 1 es la cuenta de cada ciclo sin bytes fuera de BUSCAR, que termina en T24 cuando llega a 1 ms.
 
 ## 4. Etapa de descripción en HDL
 
