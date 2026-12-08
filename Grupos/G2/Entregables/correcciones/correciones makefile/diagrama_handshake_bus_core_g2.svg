@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="1216" viewBox="0 0 1060 1216" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="14" y="24" font-size="18" font-weight="bold" fill="#202124">Handshake bus &#8596; core del periférico SPI Flash (G2) &#8212; peripheral_spi_flash + spi_flash_controller</text>
+<text x="14" y="42" font-size="12" fill="#5f6368">1 ciclo = 37.04 ns (27 MHz). Los valores de cada columna son los que existen justo antes del flanco de subida que los muestrea. Traza obtenida de la simulación RTL.</text>
+<text x="14" y="70" font-size="15" font-weight="bold" fill="#202124">Panel A - Inicio de la transacción (peor caso: lectura de estado inmediata tras escribir start)</text>
+<rect x="424" y="84" width="94" height="427" fill="#fff3bf" opacity="0.55"/>
+<rect x="518" y="84" width="94" height="427" fill="#ffe08a" opacity="0.55"/>
+<text x="283" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c0</text>
+<text x="377" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c1</text>
+<text x="471" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c2</text>
+<text x="565" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c3</text>
+<text x="659" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c4</text>
+<text x="753" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c5</text>
+<text x="847" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c6</text>
+<text x="941" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">c7</text>
+<line x1="236" y1="102" x2="236" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="330" y1="102" x2="330" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="424" y1="102" x2="424" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="518" y1="102" x2="518" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="612" y1="102" x2="612" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="706" y1="102" x2="706" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="800" y1="102" x2="800" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="894" y1="102" x2="894" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="988" y1="102" x2="988" y2="507" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<rect x="8" y="111" width="54" height="16" rx="3" fill="#202124"/>
+<text x="35" y="123" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">CLK</text>
+<text x="68" y="124" font-size="12" fill="#202124">clk (27 MHz)</text>
+<path d="M236,111 L283,111 L283,127 L330,127 L330,111 L377,111 L377,127 L424,127 L424,111 L471,111 L471,127 L518,127 L518,111 L565,111 L565,127 L612,127 L612,111 L659,111 L659,127 L706,127 L706,111 L753,111 L753,127 L800,127 L800,111 L847,111 L847,127 L894,127 L894,111 L941,111 L941,127 L988,127 L988,111 " fill="none" stroke="#202124" stroke-width="2"/>
+<rect x="8" y="142" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="154" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="155" font-size="12" fill="#202124">cs  (0x0045_xxxx)</text>
+<rect x="330" y="142" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="424" y="142" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="518" y="142" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="612" y="142" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="706" y="142" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="800" y="142" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="894" y="142" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<path d="M236,158 L330,158 L330,158 L330,142 L424,142 L518,142 L612,142 L706,142 L800,142 L894,142 L988,142 " fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="8" y="173" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="185" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="186" font-size="12" fill="#202124">escritura  (|wmask)</text>
+<rect x="330" y="173" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="424" y="173" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<path d="M236,189 L330,189 L330,189 L330,173 L424,173 L518,173 L518,173 L518,189 L612,189 L706,189 L800,189 L894,189 L988,189 " fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="8" y="204" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="216" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="217" font-size="12" fill="#202124">rd</text>
+<rect x="518" y="204" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="612" y="204" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="706" y="204" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="800" y="204" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="894" y="204" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<path d="M236,220 L330,220 L424,220 L518,220 L518,220 L518,204 L612,204 L706,204 L800,204 L894,204 L988,204 " fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="8" y="235" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="247" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="248" font-size="12" fill="#202124">addr[3:0] (offset)</text>
+<line x1="236" y1="243" x2="330" y2="243" stroke="#9aa0a6" stroke-width="1.2" stroke-dasharray="4 3"/>
+<polygon points="336,233 418,233 424,243 418,253 336,253 330,243" fill="#1f5fa8" fill-opacity="0.12" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="377" y="247" text-anchor="middle" font-size="12" fill="#1a1a1a">0x4</text>
+<polygon points="430,233 982,233 988,243 982,253 430,253 424,243" fill="#1f5fa8" fill-opacity="0.12" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="706" y="247" text-anchor="middle" font-size="12" fill="#1a1a1a">0x0</text>
+<rect x="8" y="266" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="278" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="279" font-size="12" fill="#202124">d_in (dato escrito)</text>
+<line x1="236" y1="274" x2="330" y2="274" stroke="#9aa0a6" stroke-width="1.2" stroke-dasharray="4 3"/>
+<polygon points="336,264 418,264 424,274 418,284 336,284 330,274" fill="#1f5fa8" fill-opacity="0.12" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="377" y="278" text-anchor="middle" font-size="12" fill="#1a1a1a">0x06000000</text>
+<polygon points="430,264 512,264 518,274 512,284 430,284 424,274" fill="#1f5fa8" fill-opacity="0.12" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="471" y="278" text-anchor="middle" font-size="12" fill="#1a1a1a">0x00000001</text>
+<line x1="518" y1="274" x2="988" y2="274" stroke="#9aa0a6" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="8" y="297" width="54" height="16" rx="3" fill="#0f766e"/>
+<text x="35" y="309" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">ADAPT.</text>
+<text x="68" y="310" font-size="12" fill="#202124">start (pulso interno)</text>
+<rect x="518" y="297" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<path d="M236,313 L330,313 L424,313 L518,313 L518,313 L518,297 L612,297 L612,297 L612,313 L706,313 L800,313 L894,313 L988,313 " fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="8" y="328" width="54" height="16" rx="3" fill="#2a7a3b"/>
+<text x="35" y="340" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">NÚCLEO</text>
+<text x="68" y="341" font-size="12" fill="#202124">estado de la FSM</text>
+<polygon points="242,326 606,326 612,336 606,346 242,346 236,336" fill="#6b3fa0" fill-opacity="0.12" stroke="#6b3fa0" stroke-width="1.6"/>
+<text x="424" y="340" text-anchor="middle" font-size="12" fill="#1a1a1a">IDLE</text>
+<polygon points="618,326 794,326 800,336 794,346 618,346 612,336" fill="#6b3fa0" fill-opacity="0.12" stroke="#6b3fa0" stroke-width="1.6"/>
+<text x="706" y="340" text-anchor="middle" font-size="12" fill="#1a1a1a">LOAD_CMD</text>
+<polygon points="806,326 982,326 988,336 982,346 806,346 800,336" fill="#6b3fa0" fill-opacity="0.12" stroke="#6b3fa0" stroke-width="1.6"/>
+<text x="894" y="340" text-anchor="middle" font-size="12" fill="#1a1a1a">SCLK_LOW</text>
+<rect x="8" y="359" width="54" height="16" rx="3" fill="#2a7a3b"/>
+<text x="35" y="371" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">NÚCLEO</text>
+<text x="68" y="372" font-size="12" fill="#202124">busy  (núcleo)</text>
+<rect x="612" y="359" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="706" y="359" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="800" y="359" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="894" y="359" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<path d="M236,375 L330,375 L424,375 L518,375 L612,375 L612,375 L612,359 L706,359 L800,359 L894,359 L988,359 " fill="none" stroke="#2a7a3b" stroke-width="2"/>
+<rect x="8" y="390" width="54" height="16" rx="3" fill="#2a7a3b"/>
+<text x="35" y="402" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">NÚCLEO</text>
+<text x="68" y="403" font-size="12" fill="#202124">done  (núcleo)</text>
+<rect x="236" y="390" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="330" y="390" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="424" y="390" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="518" y="390" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<path d="M236,390 L330,390 L424,390 L518,390 L612,390 L612,390 L612,406 L706,406 L800,406 L894,406 L988,406 " fill="none" stroke="#2a7a3b" stroke-width="2"/>
+<rect x="8" y="421" width="54" height="16" rx="3" fill="#0f766e"/>
+<text x="35" y="433" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">ADAPT.</text>
+<text x="68" y="434" font-size="12" fill="#202124">busy_rd = busy | start</text>
+<rect x="518" y="421" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="612" y="421" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="706" y="421" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="800" y="421" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="894" y="421" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<path d="M236,437 L330,437 L424,437 L518,437 L518,437 L518,421 L612,421 L706,421 L800,421 L894,421 L988,421 " fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="8" y="452" width="54" height="16" rx="3" fill="#0f766e"/>
+<text x="35" y="464" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">ADAPT.</text>
+<text x="68" y="465" font-size="12" fill="#202124">done_rd = done &amp; ~start</text>
+<rect x="236" y="452" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="330" y="452" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="424" y="452" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<path d="M236,452 L330,452 L424,452 L518,452 L518,452 L518,468 L612,468 L706,468 L800,468 L894,468 L988,468 " fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="8" y="483" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="495" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="496" font-size="12" fill="#202124">d_out (registrada)</text>
+<polygon points="242,481 606,481 612,491 606,501 242,501 236,491" fill="#b45309" fill-opacity="0.12" stroke="#b45309" stroke-width="1.6"/>
+<text x="424" y="495" text-anchor="middle" font-size="12" fill="#1a1a1a">0x200 done</text>
+<polygon points="618,481 982,481 988,491 982,501 618,501 612,491" fill="#b45309" fill-opacity="0.12" stroke="#b45309" stroke-width="1.6"/>
+<text x="800" y="495" text-anchor="middle" font-size="12" fill="#1a1a1a">0x100 busy</text>
+<circle cx="22" cy="524" r="10" fill="#202124"/>
+<text x="22" y="528" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">1</text>
+<text x="40" y="528" font-size="12.5" fill="#202124">c2: el CPU escribe SPI_CTRL_STAT = 0x1 (bit[0] = start) con busy = 0. El adaptador activa start en el flanco siguiente.</text>
+<circle cx="22" cy="546" r="10" fill="#202124"/>
+<text x="22" y="550" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">2</text>
+<text x="40" y="550" font-size="12.5" fill="#202124">c3: start = 1 durante UN solo ciclo. El núcleo sigue en IDLE: busy = 0 y done = 1 (valor viejo retenido).</text>
+<circle cx="22" cy="568" r="10" fill="#202124"/>
+<text x="22" y="572" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">3</text>
+<text x="40" y="572" font-size="12.5" fill="#202124">c3: el CPU lee SPI_CTRL_STAT de inmediato. El adaptador enmascara el estado: busy_rd = busy | start = 1, done_rd = 0.</text>
+<circle cx="22" cy="590" r="10" fill="#202124"/>
+<text x="22" y="594" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">4</text>
+<text x="40" y="594" font-size="12.5" fill="#202124">c4: la FSM toma start (T2): LOAD_CMD, busy = 1, done = 0. d_out (registrada) ya muestra 0x100: el CPU la consume un ciclo después de rd.</text>
+<text x="14" y="649" font-size="15" font-weight="bold" fill="#202124">Panel B - Fin de la transacción (el CPU sondea SPI_CTRL_STAT en cada ciclo)</text>
+<rect x="424" y="663" width="94" height="427" fill="#fff3bf" opacity="0.55"/>
+<rect x="518" y="663" width="94" height="427" fill="#d3f0d8" opacity="0.55"/>
+<rect x="612" y="663" width="94" height="427" fill="#d3f0d8" opacity="0.55"/>
+<text x="283" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d0</text>
+<text x="377" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d1</text>
+<text x="471" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d2</text>
+<text x="565" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d3</text>
+<text x="659" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d4</text>
+<text x="753" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d5</text>
+<text x="847" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d6</text>
+<text x="941" y="676" text-anchor="middle" font-size="12" font-weight="bold" fill="#3c4043">d7</text>
+<line x1="236" y1="681" x2="236" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="330" y1="681" x2="330" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="424" y1="681" x2="424" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="518" y1="681" x2="518" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="612" y1="681" x2="612" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="706" y1="681" x2="706" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="800" y1="681" x2="800" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="894" y1="681" x2="894" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="988" y1="681" x2="988" y2="1086" stroke="#c4c7c5" stroke-width="1" stroke-dasharray="2 4"/>
+<rect x="8" y="690" width="54" height="16" rx="3" fill="#202124"/>
+<text x="35" y="702" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">CLK</text>
+<text x="68" y="703" font-size="12" fill="#202124">clk (27 MHz)</text>
+<path d="M236,690 L283,690 L283,706 L330,706 L330,690 L377,690 L377,706 L424,706 L424,690 L471,690 L471,706 L518,706 L518,690 L565,690 L565,706 L612,706 L612,690 L659,690 L659,706 L706,706 L706,690 L753,690 L753,706 L800,706 L800,690 L847,690 L847,706 L894,706 L894,690 L941,690 L941,706 L988,706 L988,690 " fill="none" stroke="#202124" stroke-width="2"/>
+<rect x="8" y="721" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="733" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="734" font-size="12" fill="#202124">cs  (0x0045_xxxx)</text>
+<rect x="236" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="330" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="424" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="518" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="612" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="706" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="800" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="894" y="721" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<path d="M236,721 L330,721 L424,721 L518,721 L612,721 L706,721 L800,721 L894,721 L988,721 " fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="8" y="752" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="764" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="765" font-size="12" fill="#202124">escritura  (|wmask)</text>
+<path d="M236,768 L330,768 L424,768 L518,768 L612,768 L706,768 L800,768 L894,768 L988,768 " fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="8" y="783" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="795" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="796" font-size="12" fill="#202124">rd</text>
+<rect x="236" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="330" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="424" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="518" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="612" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="706" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="800" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<rect x="894" y="783" width="94" height="16" fill="#1f5fa8" opacity="0.13"/>
+<path d="M236,783 L330,783 L424,783 L518,783 L612,783 L706,783 L800,783 L894,783 L988,783 " fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="8" y="814" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="826" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="827" font-size="12" fill="#202124">addr[3:0] (offset)</text>
+<polygon points="242,812 982,812 988,822 982,832 242,832 236,822" fill="#1f5fa8" fill-opacity="0.12" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="612" y="826" text-anchor="middle" font-size="12" fill="#1a1a1a">0x0</text>
+<rect x="8" y="845" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="857" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="858" font-size="12" fill="#202124">d_in (dato escrito)</text>
+<line x1="236" y1="853" x2="988" y2="853" stroke="#9aa0a6" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="8" y="876" width="54" height="16" rx="3" fill="#0f766e"/>
+<text x="35" y="888" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">ADAPT.</text>
+<text x="68" y="889" font-size="12" fill="#202124">start (pulso interno)</text>
+<path d="M236,892 L330,892 L424,892 L518,892 L612,892 L706,892 L800,892 L894,892 L988,892 " fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="8" y="907" width="54" height="16" rx="3" fill="#2a7a3b"/>
+<text x="35" y="919" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">NÚCLEO</text>
+<text x="68" y="920" font-size="12" fill="#202124">estado de la FSM</text>
+<polygon points="242,905 512,905 518,915 512,925 242,925 236,915" fill="#6b3fa0" fill-opacity="0.12" stroke="#6b3fa0" stroke-width="1.6"/>
+<text x="377" y="919" text-anchor="middle" font-size="12" fill="#1a1a1a">STOP</text>
+<polygon points="524,905 982,905 988,915 982,925 524,925 518,915" fill="#6b3fa0" fill-opacity="0.12" stroke="#6b3fa0" stroke-width="1.6"/>
+<text x="753" y="919" text-anchor="middle" font-size="12" fill="#1a1a1a">IDLE</text>
+<rect x="8" y="938" width="54" height="16" rx="3" fill="#2a7a3b"/>
+<text x="35" y="950" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">NÚCLEO</text>
+<text x="68" y="951" font-size="12" fill="#202124">busy  (núcleo)</text>
+<rect x="236" y="938" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="330" y="938" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="424" y="938" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<path d="M236,938 L330,938 L424,938 L518,938 L518,938 L518,954 L612,954 L706,954 L800,954 L894,954 L988,954 " fill="none" stroke="#2a7a3b" stroke-width="2"/>
+<rect x="8" y="969" width="54" height="16" rx="3" fill="#2a7a3b"/>
+<text x="35" y="981" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">NÚCLEO</text>
+<text x="68" y="982" font-size="12" fill="#202124">done  (núcleo)</text>
+<rect x="518" y="969" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="612" y="969" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="706" y="969" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="800" y="969" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<rect x="894" y="969" width="94" height="16" fill="#2a7a3b" opacity="0.13"/>
+<path d="M236,985 L330,985 L424,985 L518,985 L518,985 L518,969 L612,969 L706,969 L800,969 L894,969 L988,969 " fill="none" stroke="#2a7a3b" stroke-width="2"/>
+<rect x="8" y="1000" width="54" height="16" rx="3" fill="#0f766e"/>
+<text x="35" y="1012" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">ADAPT.</text>
+<text x="68" y="1013" font-size="12" fill="#202124">busy_rd = busy | start</text>
+<rect x="236" y="1000" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="330" y="1000" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="424" y="1000" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<path d="M236,1000 L330,1000 L424,1000 L518,1000 L518,1000 L518,1016 L612,1016 L706,1016 L800,1016 L894,1016 L988,1016 " fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="8" y="1031" width="54" height="16" rx="3" fill="#0f766e"/>
+<text x="35" y="1043" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">ADAPT.</text>
+<text x="68" y="1044" font-size="12" fill="#202124">done_rd = done &amp; ~start</text>
+<rect x="518" y="1031" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="612" y="1031" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="706" y="1031" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="800" y="1031" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<rect x="894" y="1031" width="94" height="16" fill="#0f766e" opacity="0.13"/>
+<path d="M236,1047 L330,1047 L424,1047 L518,1047 L518,1047 L518,1031 L612,1031 L706,1031 L800,1031 L894,1031 L988,1031 " fill="none" stroke="#0f766e" stroke-width="2"/>
+<rect x="8" y="1062" width="54" height="16" rx="3" fill="#1f5fa8"/>
+<text x="35" y="1074" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">BUS</text>
+<text x="68" y="1075" font-size="12" fill="#202124">d_out (registrada)</text>
+<polygon points="242,1060 606,1060 612,1070 606,1080 242,1080 236,1070" fill="#b45309" fill-opacity="0.12" stroke="#b45309" stroke-width="1.6"/>
+<text x="424" y="1074" text-anchor="middle" font-size="12" fill="#1a1a1a">0x100 busy</text>
+<polygon points="618,1060 982,1060 988,1070 982,1080 618,1080 612,1070" fill="#b45309" fill-opacity="0.12" stroke="#b45309" stroke-width="1.6"/>
+<text x="800" y="1074" text-anchor="middle" font-size="12" fill="#1a1a1a">0x200 done</text>
+<circle cx="22" cy="1103" r="10" fill="#202124"/>
+<text x="22" y="1107" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">5</text>
+<text x="40" y="1107" font-size="12.5" fill="#202124">d2: último ciclo en STOP con sclk_tick = 1. La fila T12 de la tabla ASMD se ejecuta al final de este ciclo.</text>
+<circle cx="22" cy="1125" r="10" fill="#202124"/>
+<text x="22" y="1129" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">6</text>
+<text x="40" y="1129" font-size="12.5" fill="#202124">d3: IDLE, done = 1, busy = 0 en el núcleo. d_out todavía muestra 0x100 porque se registró en el flanco anterior.</text>
+<circle cx="22" cy="1147" r="10" fill="#202124"/>
+<text x="22" y="1151" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">7</text>
+<text x="40" y="1151" font-size="12.5" fill="#202124">d4: d_out registrada muestra 0x200 (done = 1). done se retiene en 1 (d5-d7...) hasta que llegue un nuevo start.</text>
+<text x="14" y="1204" font-size="11" fill="#5f6368">Colores: BUS = CPU/SoC &#8596; adaptador | ADAPT. = peripheral_spi_flash | NÚCLEO = spi_flash_controller. Ciclos c0..c7 y d0..d7 corresponden a la tabla de la sección 3.6 del README.</text></svg>
