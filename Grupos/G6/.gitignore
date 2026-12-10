@@ -11,4 +11,5 @@ pruebas/simulacion/*.o
 pruebas/simulacion/sim*
 pruebas/simulacion/pruebas.hex
 pruebas/simulacion/p*_*.txt
-pruebas/simulacion/juego.hex
+pruebas/simulacion/juego.*
+pruebas/simulacion/j*_*.txt

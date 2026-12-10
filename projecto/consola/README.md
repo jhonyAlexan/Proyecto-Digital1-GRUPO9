@@ -82,7 +82,7 @@ Para la Tang Nano 9K (GW1NR-9), con el juego del G6 en la RAM:
 | BSRAM | 18 | 26 | 69 % |
 | Pines | 33 | 276 | 11 % |
 
-Frecuencia máxima: 56,9 MHz; la consola corre a 27 MHz.
+Frecuencia máxima: 63,3 MHz con los pines del 10 de diciembre; la consola corre a 27 MHz.
 
 ## Simulación
 
@@ -95,25 +95,40 @@ Frecuencia máxima: 56,9 MHz; la consola corre a 27 MHz.
 - **PC:** imprime lo que el programa manda por la UART.
 
 ```
+# pruebas del G6, con efectos de sonido cortos para que no tarde horas
+make -C ../../Grupos/G6/pruebas clean
+make -C ../../Grupos/G6/pruebas EXTRA=-DCUADROS_POR_EFECTO=8
 make sim-consola HEX=../../Grupos/G6/pruebas/pruebas.hex ARGS=+escenario=pruebas
+
+make -C ../../Grupos/G6/firmware
 make sim-consola HEX=../../Grupos/G6/firmware/firmware.hex ARGS=+escenario=juego
+
 make sim-consola PROG=consola ARGS=+escenario=consola
+
 python3 sim/panel_png.py build/*.txt      # imágenes del panel en build/*.png
 ```
 
-Cada simulación tarda entre 5 y 15 minutos.
+Cada simulación tarda entre 5 y 15 minutos. Al final compara lo que salió con lo esperado y escribe `RESULTADO: PASA (n comprobaciones)` o `RESULTADO: FALLA (k de n)`, con una línea `OK` o `FALLA` por cada comprobación:
+
+| Escenario | Qué compara |
+|---|---|
+| `pruebas` (15) | Marco, barras y esquinas del panel; `STATUS` = `0011`; J1 y J2 conectados; posición de los dos puntos; botón, golpe, botón 3 de la consola y su LED; sin errores; 880, 220 y 110 Hz medidos en el I2S a menos del 2 %, con amplitud 64 y rampa hasta 16 |
+| `juego` (6) | Menú con PELEA marcada; J1 y J2 en rojo sin tramas y en verde con tramas; 880 Hz al elegir la pelea; 3 vidas de cada uno en el marcador; el robot y el caballero en la isla. El Tron se prueba en la simulación del G6 (`Grupos/G6/pruebas/simulacion`), que es más rápida |
+| `consola` (9) | 7 × 6 = 42; 440 Hz medido; barras y marco; `FRAME` avanza; los 8 bytes de la flash; `STATUS` y J1 de los mandos; LED del GPIO |
+
+Antes de volver a cargar el juego o las pruebas en la placa, se recompilan sin `EXTRA` (`make -C ../../Grupos/G6/pruebas clean` y `make -C ../../Grupos/G6/pruebas`).
 
 Resultados (estas imágenes salen de los pines del panel virtual; están en `sim/resultados/`):
 
 | Programa | Qué se comprobó |
 |---|---|
 | Pruebas del G6 | Prueba 1: marco, 7 colores y esquinas. Prueba 2: J1 con X = 100, Y = 100 y botón; J2 con X = −100 y golpe; el botón 3 de la consola; `STATUS` = `0011` y sin errores. Prueba 3: el I2S mide 881, 221 y 110 Hz (se esperan 879, 220 y 110), con amplitud 64 que baja a 32 y 16 al apagar |
-| Juego del G6 | Inicio con J1 y J2 en rojo y, cuando llegan las tramas, en verde. El botón de J1 empieza la partida y suena el tono de 881 Hz. Los dos corren el uno hacia el otro |
+| Juego del G6 | Arranca en el menú (PELEA o TRON) con J1 y J2 en rojo y, cuando llegan las tramas, en verde. El botón de J1 elige la pelea y suena el tono de 881 Hz. Los dos corren el uno hacia el otro |
 | Diagnóstico | 7 × 6 = 42, pitido de 440 Hz medido en el I2S, barras en el panel con `FRAME` avanzando, los 8 bytes del modelo de la flash y los mandos con `STATUS` = 3 y J1 en X = 10, Y = −10 con el botón oprimido |
 
-| Prueba 1 | Prueba 2 | Prueba 3 | Juego: inicio | Juego: pelea |
+| Prueba 1 | Prueba 2 | Prueba 3 | Juego: menú | Juego: pelea |
 |---|---|---|---|---|
-| ![](sim/resultados/pruebas_1_pantalla.png) | ![](sim/resultados/pruebas_2_entradas.png) | ![](sim/resultados/pruebas_3_sonido.png) | ![](sim/resultados/juego_2_inicio_con_mandos.png) | ![](sim/resultados/juego_3_pelea.png) |
+| ![](sim/resultados/pruebas_1_pantalla.png) | ![](sim/resultados/pruebas_2_entradas.png) | ![](sim/resultados/pruebas_3_sonido.png) | ![](sim/resultados/juego_2_menu_con_mandos.png) | ![](sim/resultados/juego_3_pelea.png) |
 
 La simulación del curso (`make sim` con `hola.c`) sigue dando lo mismo, y la Colorlight sigue sintetizando.
 

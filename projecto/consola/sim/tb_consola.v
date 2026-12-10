@@ -11,7 +11,13 @@
 //   - Flash SPI (modelo del banco del G2): responde el comando 0x03
 //   - PC: imprime lo que el programa envía por TXD
 //
-// Uso (desde projecto/consola):
+// Al final compara lo que salió con lo esperado y escribe
+//   RESULTADO: PASA (n comprobaciones)   o   RESULTADO: FALLA (k de n)
+//
+// Uso (desde projecto/consola). Para las pruebas, compilar con efectos de sonido
+// cortos (8 cuadros), o la simulación tardaría horas en llegar al tercer tono:
+//   make -C ../../Grupos/G6/pruebas clean
+//   make -C ../../Grupos/G6/pruebas EXTRA=-DCUADROS_POR_EFECTO=8
 //   make sim-consola HEX=../../Grupos/G6/pruebas/pruebas.hex ARGS=+escenario=pruebas
 //   make sim-consola HEX=../../Grupos/G6/firmware/firmware.hex ARGS=+escenario=juego
 //   make sim-consola PROG=consola ARGS=+escenario=consola
@@ -58,6 +64,48 @@ module tb_consola;
   always @(posedge clk) ciclo <= ciclo + 1;
 
   // ===========================================================================
+  // Comprobaciones
+  // ===========================================================================
+  integer comprobaciones = 0, fallas = 0;
+  task revisar(input cond, input [8*72-1:0] que);
+    begin
+      comprobaciones = comprobaciones + 1;
+      if (cond === 1'b1) $display("  OK     %0s", que);
+      else begin
+        fallas = fallas + 1;
+        $display("  FALLA  %0s", que);
+      end
+    end
+  endtask
+
+  // Lo que el procesador lee de los periféricos (el dato llega un ciclo después)
+  reg        lect_pend = 0;
+  reg [31:0] lect_dir = 0;
+  reg [31:0] ult_status = 0, ult_joy1 = 0, frame_min = 32'hFFFFFFFF, frame_max = 0;
+  integer    mult42 = 0, nflash = 0;
+  reg [7:0]  flash_leidos[0:7];
+  always @(posedge clk) begin
+    if (lect_pend) begin
+      case (lect_dir)
+        32'h00420010: if (uut.mem_rdata == 32'd42) mult42 = mult42 + 1;
+        32'h0045000C: begin
+          if (nflash < 8) flash_leidos[nflash] = uut.mem_rdata[7:0];
+          nflash = nflash + 1;
+        end
+        32'h00470008: ult_status = uut.mem_rdata;
+        32'h00470000: ult_joy1 = uut.mem_rdata;
+        32'h00440010: begin
+          if (uut.mem_rdata < frame_min) frame_min = uut.mem_rdata;
+          if (uut.mem_rdata > frame_max) frame_max = uut.mem_rdata;
+        end
+        default: ;
+      endcase
+    end
+    lect_pend <= uut.rd;
+    lect_dir  <= uut.mem_addr;
+  end
+
+  // ===========================================================================
   // PC: lo que el programa envía por la UART
   // ===========================================================================
   reg [7:0] car;
@@ -95,6 +143,21 @@ module tb_consola;
     end
     pulsos = 0;
   end
+
+  function [2:0] pix(input integer x, input integer y);
+    pix = img[(y << 6) + x];
+  endfunction
+
+  // Cuántos píxeles de un color hay entre las filas y0 y y1
+  function integer contar(input [2:0] color, input integer y0, input integer y1);
+    integer x, y;
+    begin
+      contar = 0;
+      for (y = y0; y <= y1; y = y + 1)
+        for (x = 0; x < 64; x = x + 1)
+          if (img[(y << 6) + x] == color) contar = contar + 1;
+    end
+  endfunction
 
   task guardar_panel(input [8*32-1:0] nombre);
     integer f, i;
@@ -193,6 +256,10 @@ module tb_consola;
 
   // Escrituras del procesador al audio
   reg [15:0] freq_escrita = 0;
+  reg        sonando = 0;
+  integer    tonos_n = 0, tonos_bien = 0;
+  reg [15:0] tonos_freq[0:15];
+  reg        tonos_ok[0:15];
   always @(posedge clk) if (uut.cs_audio && uut.wr) begin
     case (uut.mem_addr[3:2])
       2'd0: freq_escrita = uut.mem_wdata[15:0];
@@ -202,23 +269,51 @@ module tb_consola;
           $display("[%0d ms] AUDIO suena FREQ = %0d (se espera %0d Hz)", $time / 1000000,
                    freq_escrita, (freq_escrita * 46875) >> 16);
           cruces = 0; signo_antes = 0; amp_max = 0;
+          sonando = 1;
         end else begin
           medir_tono();
+          sonando = 0;
           $display("[%0d ms] AUDIO silencio", $time / 1000000);
         end
       end
     endcase
   end
 
+  // Mide el tono que acaba de sonar y lo compara: frecuencia a menos del 2 % de
+  // FREQ · 46 875 / 65 536, amplitud 64 y, al apagar, la rampa hasta 16.
   task medir_tono;
+    integer f;
+    real esperada, error;
+    reg bien;
     begin
-      if (cruces > 2)
-        $display("            medido en el I2S: %0d Hz, amplitud maxima %0d, al final %0d",
-                 $rtoi((cruces - 1) / 2.0 / ((t_ultimo - t_primer) * 1.0e-9) + 0.5), amp_max, amp);
-      else
-        $display("            en el I2S: sin tono");
+      if (sonando && cruces > 2) begin
+        f = $rtoi((cruces - 1) / 2.0 / ((t_ultimo - t_primer) * 1.0e-9) + 0.5);
+        esperada = freq_escrita * 46875.0 / 65536.0;
+        error = (f - esperada) / esperada;
+        if (error < 0) error = -error;
+        bien = (error < 0.02) && (amp_max == 64) && (amp == 16);
+        $display("            medido en el I2S: %0d Hz (se esperan %0d), amplitud maxima %0d, al final %0d%0s",
+                 f, $rtoi(esperada + 0.5), amp_max, amp, bien ? "" : "  <- NO COINCIDE");
+        if (tonos_n < 16) begin
+          tonos_freq[tonos_n] = freq_escrita;
+          tonos_ok[tonos_n] = bien;
+        end
+        tonos_n = tonos_n + 1;
+        if (bien) tonos_bien = tonos_bien + 1;
+      end else if (sonando)
+        $display("            en el I2S: sin tono  <- NO COINCIDE");
     end
   endtask
+
+  // ¿Sonó bien el tono FREQ = fr? (busca entre los que ya sonaron)
+  function tono_bien(input [15:0] fr);
+    integer i;
+    begin
+      tono_bien = 0;
+      for (i = 0; i < 16 && i < tonos_n; i = i + 1)
+        if (tonos_freq[i] == fr && tonos_ok[i]) tono_bien = 1;
+    end
+  endfunction
 
   // ===========================================================================
   // Flash SPI (modelo del banco del G2, modo 0): responde el comando 0x03
@@ -253,6 +348,7 @@ module tb_consola;
   // Escenarios
   // ===========================================================================
   reg [8*16-1:0] escenario;
+  integer espera;
 
   task cuadros(input integer n);
     begin
@@ -279,6 +375,13 @@ module tb_consola;
       mandos_on = 1;
       cuadros(4);
       guardar_panel("pruebas_1_pantalla");
+      revisar(pix(0, 0) == 7 && pix(63, 0) == 7 && pix(0, 63) == 7 && pix(63, 63) == 7,
+              "prueba 1: marco blanco en las cuatro esquinas");
+      revisar(pix(14, 20) == 1 && pix(21, 20) == 2 && pix(28, 20) == 3 && pix(35, 20) == 4 &&
+              pix(42, 20) == 5 && pix(49, 20) == 6 && pix(56, 20) == 7,
+              "prueba 1: barras de colores 1 a 7 en orden");
+      revisar(pix(60, 4) == 1 && pix(3, 61) == 4 && pix(59, 61) == 2,
+              "prueba 1: azul arriba a la derecha, rojo y verde abajo");
       oprimir_boton_consola();                // pasa a la prueba 2
       j1x = 8'd100; j1y = 8'd100; j1b = 1;   // J1 a la derecha y arriba, botón
       j2x = 8'h9C;  j2a = 1;                  // J2 a la izquierda (-100), golpe
@@ -286,20 +389,35 @@ module tb_consola;
       cuadros(6);
       guardar_panel("pruebas_2_entradas");
       $display("        tramas enviadas %0d; STATUS de mandos %b", tramas, uut.mandos.status);
+      revisar(ult_status[3:0] == 4'b0011, "mandos: STATUS = 0011 (J1 y J2 validos, sin errores)");
+      revisar(pix(14, 12) == 2 && pix(46, 12) == 2, "prueba 2: J1 y J2 conectados (verde)");
+      revisar(pix(16, 19) == 6, "prueba 2: punto de J1 arriba a la derecha (X = 100, Y = 100)");
+      revisar(pix(36, 25) == 6, "prueba 2: punto de J2 a la izquierda (X = -100, Y = 0)");
+      revisar(pix(28, 20) == 6, "prueba 2: B de J1 lleno (boton)");
+      revisar(pix(60, 29) == 4, "prueba 2: M de J2 lleno (golpe)");
+      revisar(pix(52, 52) == 6 && pix(36, 52) == 0, "prueba 2: solo el boton 3 de la consola oprimido");
+      revisar(pix(36, 60) == 0 && pix(44, 60) == 0, "prueba 2: sin errores de UART ni de checksum");
+      revisar(leds_ext[2] == 1'b1, "GPIO: el LED 2 repite el boton 3");
       botones[2] = 0; j1b = 0; j2a = 0;
       oprimir_boton_consola();                // pasa a la prueba 3: sonido
-      cuadros(20);
+      for (espera = 0; espera < 60 && tonos_n < 3; espera = espera + 1) cuadros(1);
       guardar_panel("pruebas_3_sonido");
+      revisar(tono_bien(16'd1230), "sonido: 880 Hz con amplitud 64 y rampa al apagar");
+      revisar(tono_bien(16'd308), "sonido: 220 Hz con amplitud 64 y rampa al apagar");
+      revisar(tono_bien(16'd154), "sonido: 110 Hz con amplitud 64 y rampa al apagar");
 
     end else if (escenario == "juego") begin
-      // Juego del G6
+      // Juego del G6: arranca en el menu (PELEA o TRON)
       $display("Escenario: juego del G6 en la consola completa");
       cuadros(3);
-      guardar_panel("juego_1_inicio_sin_mandos");
+      guardar_panel("juego_1_menu_sin_mandos");
+      revisar(pix(25, 48) == 4 && pix(47, 48) == 4, "juego: menu sin tramas, J1 y J2 en rojo");
+      revisar(pix(8, 12) == 7 && pix(8, 28) == 1, "juego: menu con PELEA marcada");
       mandos_on = 1;
       cuadros(5);
-      guardar_panel("juego_2_inicio_con_mandos");
-      j1b = 1;                                // J1 oprime el botón: empieza
+      guardar_panel("juego_2_menu_con_mandos");
+      revisar(pix(25, 48) == 2 && pix(47, 48) == 2, "juego: menu con tramas, J1 y J2 en verde");
+      j1b = 1;                                // J1 oprime el botón: empieza la pelea
       cuadros(4);
       j1b = 0;
       j1x = 8'd127;                           // J1 corre a la derecha
@@ -308,6 +426,10 @@ module tb_consola;
       j2a = 1;                                // J2 mueve el mando: golpe
       cuadros(10);
       guardar_panel("juego_3_pelea");
+      revisar(tono_bien(16'd1230), "juego: al empezar suena 880 Hz con la rampa al apagar");
+      revisar(pix(2, 8) == 1 && pix(8, 8) == 1 && pix(46, 8) == 4 && pix(52, 8) == 4,
+              "juego: partida empezada, 3 vidas de cada uno en el marcador");
+      revisar(contar(1, 30, 47) > 20 && contar(4, 30, 47) > 20, "juego: el robot y el caballero en la isla");
 
     end else begin
       // Diagnóstico de la consola (firmware/consola.c)
@@ -317,9 +439,28 @@ module tb_consola;
       botones[1] = 1;
       #(330_000_000);                         // pitido, pantalla, flash y la primera lectura de mandos
       guardar_panel("consola_barras");
+      revisar(mult42 > 0, "MULT: 7 x 6 = 42");
+      revisar(tono_bien(16'd615), "AUDIO: 440 Hz con amplitud 64 y rampa al apagar");
+      revisar(pix(4, 32) == 0 && pix(12, 32) == 1 && pix(20, 32) == 2 && pix(28, 32) == 3 &&
+              pix(36, 32) == 4 && pix(44, 32) == 5 && pix(52, 32) == 6 && pix(60, 32) == 7,
+              "PANTALLA: 8 barras de colores");
+      revisar(pix(4, 0) == 7 && pix(4, 63) == 7 && pix(0, 32) == 7 && pix(63, 32) == 7,
+              "PANTALLA: marco blanco");
+      revisar(frame_max > frame_min, "PANTALLA: FRAME avanza");
+      revisar(nflash >= 8 && flash_leidos[0] == 8'h5A && flash_leidos[1] == 8'h5B &&
+              flash_leidos[2] == 8'h58 && flash_leidos[7] == 8'h5D,
+              "FLASH: los 8 primeros bytes del modelo (0x5A, 0x5B, 0x58 ... 0x5D)");
+      revisar(ult_status[1:0] == 2'b11, "MANDOS: STATUS con J1 y J2 validos");
+      revisar(ult_joy1[7:0] == 8'h0A && ult_joy1[15:8] == 8'hF6 && ult_joy1[16] == 1'b1,
+              "MANDOS: J1 con X = 10, Y = -10 y el boton");
+      revisar(leds_ext[1] == 1'b1, "GPIO: el LED 1 repite el boton 2");
     end
 
     $display("Fin: %0d ciclos simulados", ciclo);
+    if (fallas == 0 && comprobaciones > 0)
+      $display("RESULTADO: PASA (%0d comprobaciones)", comprobaciones);
+    else
+      $display("RESULTADO: FALLA (%0d de %0d comprobaciones)", fallas, comprobaciones);
     $finish;
   end
 endmodule
