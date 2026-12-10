@@ -59,7 +59,11 @@ Antes de llevarlo a la placa, corrimos `pruebas.hex` en el procesador del curso 
 - El LED se prende con el botón de J1, los LEDs del GPIO repiten los botones y la prueba cambia con el botón 1 y con J1 mantenido.
 - Un cuadro de la prueba toma unos 129 000 ciclos, menos de los 450 000 que hay a 27 MHz.
 
-Para repetirla (necesita `iverilog`): `cd simulacion && sh correr.sh RUTA/femtorv32_quark.v`. Con `juego` al final simula el juego completo en vez de las pruebas.
+Para repetirla (necesita `iverilog`): `cd simulacion && sh correr.sh RUTA/femtorv32_quark.v`. Con `juego` al final simula la consola con los dos juegos (menú, un Tron completo y el inicio de una pelea) en vez de las pruebas; tarda unos 15 minutos.
+
+Cada escenario compara lo que sale con lo esperado: el marco, las barras y las esquinas de la prueba 1; los mandos conectados, el botón, el golpe, los botones de la consola y el error de checksum en la prueba 2; los tonos de 880, 220 y 110 Hz con la rampa de `VOL` en la prueba 3; los LEDs, y que cada cuadro quepa en 450 000 ciclos. En el juego compara el menú sin mandos y con mandos, elegir con el joystick, las paredes, motos, estelas, turbos y marcador del Tron, los tonos de cada momento, volver al menú y el marcador de la pelea. Al final escribe `RESULTADO: PASA` o `RESULTADO: FALLA` con el número de comprobaciones.
+
+La misma prueba con el Verilog real de todos los grupos, en vez de modelos, está en la consola completa (`projecto/consola`, `make sim-consola`).
 
 ## Registro de resultados en la placa
 
