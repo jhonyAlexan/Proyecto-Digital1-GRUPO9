@@ -798,6 +798,22 @@ Por otra parte, [`firmware/ejemplo_escala.c`](firmware/ejemplo_escala.c) contien
 
 El driver compila correctamente, pero todavía no se ha probado directamente en el SoC. Su integración y validación desde el procesador quedan pendientes de la conexión definitiva del periférico al sistema.
 
+**Prueba del driver en el PC**
+
+[`firmware/prueba_pc.c`](firmware/prueba_pc.c) prueba `audio.h` sin la FPGA. Los tres registros se reemplazan por un arreglo, y antes de incluir el driver se redefine `AUDIO_BASE` con la dirección de ese arreglo. Cada valor escrito se recorta como en `audio_regs.v` (FREQ 16 bits, VOL 7 bits, CONTROL 1 bit). Así se comprueban los casos de borde de 2.4.
+
+| Casos | Qué se comprueba |
+|---|---|
+| Direcciones | FREQ, VOL y CONTROL en base + 0, + 4 y + 8 |
+| Notas | `NOTA_LA4` = `AUDIO_FREQ_DE_HZ(440)` = 615; 880 Hz = 1230 |
+| `audio_tono()` | Escribe los tres registros y pone ENABLE en 1 |
+| Casos de borde | VOL = 128 se limita a 127 (sin el límite, el hardware guardaría 0); FREQ = 70 000 se limita a 65 535 |
+| `audio_volumen()` | Cambia solo VOL |
+| `audio_silencio()` | ENABLE en 0, FREQ y VOL se conservan |
+| Bajada sin clic | VOL 64 → 32 → 16 → 0 y luego silencio, como en el juego del G6 |
+
+Se corre con `make prueba` en `firmware/`: 23 comprobaciones, termina en `PASA` o `FALLA`.
+
 ## Referencias
 
 [1] W. Kester, «What the Nyquist Criterion Means to Your Sampled Data System Design», Analog Devices, tutorial MT-002. Copia consultada en: https://wcm-cce.cldnet.analog.com/media/en/training-seminars/tutorials/mt-002.pdf (consultado el 12 de noviembre de 2026).
