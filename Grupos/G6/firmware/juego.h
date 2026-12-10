@@ -71,6 +71,7 @@ typedef struct {
 } juego_t;
 
 void iniciar_juego(juego_t *g);
+void empezar_pelea(juego_t *g);              // salta directo a pelear (lo usa el menu)
 int actualizar_juego(juego_t *g, int boton);  // devuelve el sonido
 
 #endif

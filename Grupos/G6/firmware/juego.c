@@ -54,7 +54,7 @@ static void iniciar_luchador(luchador_t *l, int x, int dir, uint8_t color, uint8
   l->color2 = color2;
 }
 
-static void empezar_pelea(juego_t *g) {
+void empezar_pelea(juego_t *g) {
   iniciar_luchador(&g->j[0], 12, 1, 1, 3);   // J1 robot: azul y cian
   iniciar_luchador(&g->j[1], 42, -1, 4, 5);  // J2 caballero: rojo y magenta
   g->estado = JUGANDO;
