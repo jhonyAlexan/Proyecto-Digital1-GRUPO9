@@ -58,16 +58,16 @@ make terminal BOARD=tangnano9k
 | UART del PC | 17 (TX), 18 (RX) | cable USB |
 | Mandos | **28** | TX de la ESP32 de la consola (G1). GND común |
 | Audio BCLK, LRC, DIN | 25, 26, 27 | MAX98357A. VIN a 5 V, GND común, GAIN y SD sin conectar |
-| HUB75 R1, G1 | 76, 77 | conector del panel |
-| HUB75 B1, R2, G2, B2 | **48, 49, 51, 53** | conector del panel |
-| HUB75 A, B, C, D | **54, 55, 56, 57** | conector del panel |
-| HUB75 E, CLK, LAT, OE | 29, 30, 33, 34 | conector del panel. El panel tiene su propia fuente de 5 V; GND común |
+| HUB75 R1, G1 | 29, 30 | conector del panel |
+| HUB75 B1, R2, G2, B2 | **33, 34, 40, 35** | conector del panel |
+| HUB75 A, B, C, D | **42, 51, 53, 54** | conector del panel |
+| HUB75 E, CLK, LAT, OE | 41, 55, 56, 57 | conector del panel. El panel tiene su propia fuente de 5 V; GND común |
 | Flash CS, SCLK, MOSI, MISO | 60, 59, 61, 62 | flash SPI de la tarjeta (G2) |
 
 Hay **dos cambios** respecto a las pruebas de cada grupo, y los dos hay que cablearlos así:
 
-1. **Mandos: del pin 33 al 28.** El G1 usaba el 33, que el G4 usa para `LAT`.
-2. **Pantalla: 8 señales salen de los pines 79 a 86.** Esos pines están en el banco 3 de la Tang Nano 9K, el mismo de los botones y los LEDs, que trabaja a 1,8 V. Con ellos, el empaquetado (`gowin_pack`) falla por mezclar 1,8 V y 3,3 V en un banco, y en la placa esas señales saldrían a 1,8 V. Pasan a 48, 49, 51 y 53 a 57, del banco 1 (3,3 V).
+1. **Mandos: del pin 33 al 28.** El G1 usaba el 33, que la pantalla usa para `B1`.
+2. **Pantalla: 8 señales salen de los pines 79 a 86.** Esos pines están en el banco 3 de la Tang Nano 9K, el mismo de los botones y los LEDs, que trabaja a 1,8 V. Con ellos, el empaquetado (`gowin_pack`) falla por mezclar 1,8 V y 3,3 V en un banco, y en la placa esas señales saldrían a 1,8 V. Pasan a 29, 30, 33, 34, 35, 40, 41, 42, 51 y 53 a 57, de los bancos 1 y 2 (3,3 V).
 
 Antes de cablear, confirmen cada número con el pinout de la Tang Nano 9K en la wiki de Sipeed.
 
