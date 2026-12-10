@@ -6,7 +6,9 @@
 
 #include <stdint.h>
 
+#ifndef FRECUENCIA_CPU
 #define FRECUENCIA_CPU 27000000  // reloj unico del SoC (Tang Nano 9K, G2)
+#endif                           // la simulacion la cambia para no esperar tanto
 
 // GPIO del SoC (0x0041): 4 botones y 8 LEDs
 #define GPIO_BASE      0x00410000

@@ -4,16 +4,8 @@
 #include "controles.h"
 #include "hardware.h"
 
-uint8_t pantalla[64 * 64];
-
-#define NEGRO    0
-#define AZUL     1
-#define VERDE    2
-#define CIAN     3
-#define ROJO     4
-#define MAGENTA  5
-#define AMARILLO 6
-#define BLANCO   7
+uint8_t pantalla[64 * 64] __attribute__((aligned(4)));  // alineada: el Tron la copia de 4 en 4 bytes
+// los colores estan en pantalla.h
 
 void rect(int x, int y, int w, int h, uint8_t color) {
   for (int j = y; j < y + h; j++) {
@@ -29,15 +21,20 @@ static uint16_t letra(char c) {
   switch (c) {
     case 'A': return 0x2BED;  // 010 101 111 101 101
     case 'C': return 0x3923;  // 011 100 100 100 011
+    case 'D': return 0x6B6E;  // 110 101 101 101 110
     case 'E': return 0x79A7;  // 111 100 110 100 111
     case 'G': return 0x396B;  // 011 100 101 101 011
     case 'H': return 0x5BED;  // 101 101 111 101 101
+    case 'I': return 0x7497;  // 111 010 010 010 111
     case 'J': return 0x126A;  // 001 001 001 101 010
     case 'L': return 0x4927;  // 100 100 100 100 111
+    case 'M': return 0x5FED;  // 101 111 111 101 101
     case 'N': return 0x6B6D;  // 110 101 101 101 101
+    case 'O': return 0x2B6A;  // 010 101 101 101 010
     case 'P': return 0x6BA4;  // 110 101 110 100 100
     case 'R': return 0x6BAD;  // 110 101 110 101 101
     case 'S': return 0x388E;  // 011 100 010 001 110
+    case 'T': return 0x7492;  // 111 010 010 010 010
     case 'U': return 0x5B6F;  // 101 101 101 101 111
     case 'V': return 0x5B6A;  // 101 101 101 101 010
     case '0': return 0x7B6F;  // 111 101 101 101 111
