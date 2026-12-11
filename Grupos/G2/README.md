@@ -7,9 +7,9 @@
 | - [ ] | **Verificación SVG (ASMD/FSM)** | Revisar que `asmd_fsm_spi_g2.svg` refleje la condición de `len` dinámico y el flag `done` retenido (*latch*). | Sofía Michelle Torres |
 | - [ ] | **Verificación SVG (Tiempos)** | Confirmar que `diagrama_tiempos_spi_g2.svg` mantenga la señal `done` en alto (`1`) tras completar la transferencia. | Sofía Michelle Torres |
 | - [ ] | **Verificación SVG (Flujo/Caja Negra)** | Revisar que `caja_negra_sistema.svg` y `flujo_datos_g2.svg` muestren la base `0x0045` y la interfaz I2S sin componentes obsoletos. | Ramón Santiago Castro C. |
-| - [ ] | **Código RTL (Controlador SPI)** | Escribir `Grupos/G2/rtl/spi_flash_controller.v` en Verilog síncrono bajo FSMD con trama dinámica y `done` retenido. | Juan Sebastián Vásquez |
-| - [ ] | **Código RTL (Adaptador MMIO)** | Crear `Grupos/G2/rtl/peripheral_spi_flash.v` para decodificar el bus de 32 bits en la región `0x0045_0000` - `0x0045_000C`. | Juan Sebastián Vásquez |
-| - [ ] | **Banco de Pruebas (Testbench)** | Diseñar `Grupos/G2/rtl/tb/tb_spi_flash.v` y `Makefile` para simulación autoverificada con Icarus Verilog que valide WREN (`0x06`) y Read (`0x03`). | Juan Sebastián Vásquez |
+| - [x] | **Código RTL (Controlador SPI)** | Escribir `Grupos/G2/rtl/spi_flash_controller.v` en Verilog síncrono bajo FSMD con trama dinámica y `done` retenido. | Juan Sebastián Vásquez |
+| - [x] | **Código RTL (Adaptador MMIO)** | Crear `Grupos/G2/rtl/peripheral_spi_flash.v` para decodificar el bus de 32 bits en la región `0x0045_0000` - `0x0045_000C`. | Juan Sebastián Vásquez |
+| - [x] | **Banco de Pruebas (Testbench)** | Diseñar `Grupos/G2/rtl/tb/tb_spi_flash_controller.v`, `tb_peripheral_spi_flash.v` (más el monitor `asmd_cov_monitor.v`) y `Makefile` para simulación autoverificada con Icarus Verilog (`make sim`) que valide WREN (`0x06`), Read (`0x03`) y la cobertura de las filas T0–T12 de la tabla ASMD. | Juan Sebastián Vásquez |
 | - [ ] | **Restricciones Físicas** | Crear `Grupos/G2/rtl/g2_flash.cst` asignando los pines físicos de la Flash SPI en la tarjeta Sipeed Tang Nano 9K. | Ramón Santiago Castro C. |
 | - [ ] | **Integración de Memoria SoC** | Publicar y acordar la tabla unificada del mapa MMIO en el `README.md` raíz en coordinación con los demás subgrupos. | Sofía Michelle Torres |
 
@@ -78,7 +78,7 @@ Antes de consolidar el código en Verilog, acordé con el resto del equipo cinco
 - **Reloj maestro único ($27\text{ MHz}$):** Todo el SoC corre con el mismo oscilador base de $27\text{ MHz}$ ($T_{\text{clk}} \approx 37.04\text{ ns}$). Trabajar en un solo dominio de reloj evita diseñar circuitos de cruce de dominios de reloj (*Clock Domain Crossing* o CDC) y FIFOs asíncronas para prevenir metaestabilidad; cualquier lectura o escritura entre módulos queda sincronizada en el mismo flanco.
 - **Bus estándar del curso:** Todos los periféricos implementan exactamente la misma interfaz síncrona (`clk`, `rst`, `cs`, `addr`, `rd`, `wmask`, `d_in`, `d_out`). Así puedo conectar mi controlador Flash SPI al decodificador principal del FemtoRV32 (`chip_select.v`) de la misma forma que G3, G4 o G5 conectan los suyos.
 - **Alineación con G4 (Pantalla HUB75):** La memoria de video se organiza en **2 bancos de $2048 \times 3$ bits** (RGB de $3$ bits = $8$ colores, $1.5\text{ KB}$ en total) y se sincroniza con la bandera **`FRAME`** (`0x0044_0010`) del controlador de G4 para evitar cortes visuales (*tearing*). Como mencioné en la sección anterior, acordé con G4 que esta memoria viva dentro de su propio periférico (`0x0044_4000` – `0x0044_7FFC`) en lugar de duplicarla desde G2 en `0x2000_0000`.
-- **Alineación con G1, G3 y G5 (Controles, IMU y Audio):** Los datos del mando inalámbrico (joystick analógico e IMU `BMI160`, leídos por SPI en la FPGA del mando) se transmiten mediante UART a través del puente Bluetooth (ESP32) hacia la consola. El periférico de mandos acordado con **G1 y G5** recibe las tramas de $8$ bytes (cabecera `0xAA`), verifica su integridad y actualiza por hardware los registros `JOY1_DATA` (`0x0047_0000`), `JOY2_DATA` (`0x0047_0004`) y `STATUS` (`0x0047_0008`), dejando libre la región `0x0042` para el multiplicador del SoC y sin ocupar posiciones dentro de la BRAM. Por su parte, la IMU local de consola de **G3** ocupa `0x0046` y el audio de **G5** se genera por hardware mediante I2S (`0x0043`) hacia el DAC `MAX98357A`.
+- **Alineación con G1, G3 y G5 (Controles, IMU y Audio):** Los datos del mando inalámbrico (joystick analógico e IMU `BMI160`, leídos por SPI en la FPGA del mando) se transmiten mediante UART a través del puente Bluetooth (ESP32) hacia la consola. El periférico de mandos acordado con **G1 y G5** recibe las tramas de $8$ bytes (cabecera `0xAA`), verifica su integridad y actualiza por hardware los registros `JOY1_DATA` (`0x0047_0000`), `JOY2_DATA` (`0x0047_0004`) y `STATUS` (`0x0047_0008`), dejando libre la región `0x0042` para el multiplicador del SoC y sin ocupar posiciones dentro de la BRAM. Por su parte, la IMU de **G3** no ocupa una región propia en el SoC de la consola (sus datos viajan dentro de la trama del mando, `0x0047`) y el audio de **G5** se genera por hardware mediante I2S (`0x0043`) hacia el DAC `MAX98357A`.
 - **Recursos de juego (G6):** El almacenamiento está pensado para activos genéricos de juegos arcade retro (*sprites* 2D, mapas de nivel, fuentes y puntajes máximos), de modo que el hardware de memoria no dependa de un solo juego específico.
 
 ### 2.2 Mapa de Memoria Unificado del SoC (FemtoRV32)
@@ -96,7 +96,7 @@ Para que el decodificador `chip_select.v` consuma la menor cantidad posible de l
 | `0x0043_0000` – `0x0043_000C` | $16\text{ B}$ | **G5** | `AUDIO_I2S_CTRL` | Registros `FREQ` (`0x00`), `VOL` (`0x04`) y `CONTROL` (`0x08`) para el generador de audio I2S (`MAX98357A`). |
 | `0x0044_0000` – `0x0044_7FFF` | $20\text{ B}$ (CSR) + $1.5\text{ KB}$ (FB) | **G4** | `HUB75_CTRL` | Registros de control (`0x0044_0000`), bandera `FRAME` (`0x0044_0010`) y memoria de video interna (`0x0044_4000`–`0x0044_7FFC`, $4,096$ píxeles en 2 bancos de $2048 \times 3$ bits). |
 | `0x0045_0000` – `0x0045_000C` | $16\text{ B}$ | **G2** | `SPI_FLASH_CTRL` | Registros MMIO de mi controlador Flash SPI `W25Q64JV` (`CTRL_STAT`, `CMD_ADDR`, `TX_DATA`, `RX_DATA`). |
-| `0x0046_0000` – `0x0046_000C` | $16\text{ B}$ | **G3** | `IMU_CTRL` | Registros de control y lectura del sensor inercial `BMI160`. |
+| `0x0046_0000` – `0x0046_FFFF` | — | — | *(sin periférico)* | Región **no decodificada** por `chip_select.v`: un acceso a esta dirección cae en la RAM. La IMU `BMI160` de G3 no tiene región propia; sus datos llegan en la trama del mando (`0x0047`). |
 | `0x0047_0000` – `0x0047_000B` | $12\text{ B}$ | **G1 / G5** | `PERIF_MANDOS` | Registros de $32$ bits `JOY1_DATA` (`0x00`), `JOY2_DATA` (`0x04`) y `STATUS` (`0x08`). |
 
 **¿Por qué los periféricos ocupan $16\text{ B}$ (`0x00` a `0x0C`)?**
@@ -280,6 +280,67 @@ Con base en la separación FSMD, implementé una **Máquina de Estados Finitos (
   - `byte_cnt >= 3` $\rightarrow$ `(cmd_reg == 8'h03) ? 8'h00 : tx_reg` (en lectura `0x03`, el hardware inyecta automáticamente `8'h00` como byte de relleno para generar los pulsos de `SCLK`).
   
 
+**Trazabilidad con los bancos de prueba (filas T0–T12).** Cada caso de `tb_spi_flash_controller.v` y de `tb_peripheral_spi_flash.v` declara las filas de esta tabla que debe ejercitar, y el monitor `tb/asmd_cov_monitor.v` identifica en el RTL qué fila se ejecuta en cada ciclo, de modo que el banco da `PASA` o `FALLA` por caso y comprueba al final que las 13 filas se ejercitaron. Los mensajes de las comprobaciones llevan la etiqueta de su fila (por ejemplo `[T12] done = 1, busy = 0 al terminar`). La matriz caso × fila está en [`rtl/README.md`](rtl/README.md).
+
+### 3.6 Adaptador de Bus MMIO: Decodificador Local, Diagrama y Handshake Bus ↔ Core
+
+El módulo `peripheral_spi_flash.v` conecta el núcleo `spi_flash_controller` al bus de $32$ bits del FemtoRV32 dentro de la región `0x0045_0000` – `0x0045_000C`. Sigue el mismo protocolo que los demás periféricos del SoC (`projecto/consola/rtl/SOC.v`): `chip_select.v` genera `cs` cuando `mem_addr[31:16] == 0x0045`, la instancia recibe `.rd(rd)`, `.wmask(mem_wmask)`, `.addr(mem_addr)` y `.d_in(mem_wdata)`, y el SoC elige la salida por `cs`. Por eso `d_out` puede conservar su último valor cuando no hay lectura.
+
+#### 3.6.1 Decodificador local one-hot (`peripheral_spi_flash_addr_decoder`)
+
+El decodificador compara `addr[15:0]` completo (los $16$ bits altos ya los decodificó `chip_select.v`), de modo que no existen alias: un offset distinto de los cuatro válidos no selecciona nada.
+
+| `cs` | `addr[15:0]` | `sel[3:0]` (one-hot) | Registro | Acceso |
+| :---: | :---: | :---: | :--- | :---: |
+| $1$ | `0x0000` | `0001` | `SPI_CTRL_STAT` | R/W |
+| $1$ | `0x0004` | `0010` | `SPI_CMD_ADDR` | R/W |
+| $1$ | `0x0008` | `0100` | `SPI_TX_DATA` | R/W |
+| $1$ | `0x000C` | `1000` | `SPI_RX_DATA` | R |
+| $1$ | cualquier otro | `0000` | — | la lectura devuelve `0` |
+| $0$ | cualquiera | `0000` | — | — |
+
+Campos de `SPI_CTRL_STAT`: `[0]` **start** (escritura de un pulso, no se almacena: siempre se lee `0`), `[1]` **cs_hold** (R/W), `[8]` **busy** (R) y `[9]` **done** (R, retenido hasta el siguiente `start`).
+
+#### 3.6.2 Diagrama del adaptador
+
+![Diagrama del adaptador de bus MMIO del periférico SPI Flash](img/diagrama_adaptador_bus_g2.svg)
+
+El adaptador se compone de tres partes: el **decodificador** (combinacional), el bloque **`peripheral_spi_flash_register_control`** (registros de escritura, generador de `start` y lectura registrada) y el **núcleo** `spi_flash_controller`. La escritura se habilita cuando `wr = cs && (|wmask)`; las escrituras de `CMD_ADDR` y `TX_DATA` se ignoran mientras `busy = 1` para no corromper una trama en curso.
+
+#### 3.6.3 Handshake bus ↔ core (diagrama de tiempos)
+
+![Diagrama de tiempos del handshake bus ↔ core](img/diagrama_handshake_bus_core_g2.svg)
+
+Reglas del handshake (verificadas en `tb_peripheral_spi_flash.v`, casos 3 a 6):
+
+1. **`start` dura exactamente un ciclo** y solo se genera si el CPU escribe `bit[0] = 1` en `0x0045_0000` con `busy = 0` y sin otro `start` en el ciclo anterior. Con `busy = 1` el `start` se ignora.
+2. **El núcleo responde un ciclo después:** la FSM toma `start` en `IDLE` (fila T2) y recién en el ciclo siguiente `busy` pasa a `1` y `done` a `0`.
+3. **Sin `done` viejo:** durante el ciclo en que `start = 1` el núcleo todavía muestra `busy = 0` y `done = 1` de la transacción anterior. El adaptador enmascara el estado que lee el CPU: `busy_rd = busy | start` y `done_rd = done & ~start`. Así, una lectura inmediata tras escribir `start` devuelve `busy = 1`, `done = 0`.
+4. **`d_out` está registrada:** se actualiza en el flanco en que `cs && rd`, y el CPU la consume en el ciclo siguiente. Se mantiene estable mientras no haya una nueva lectura.
+5. **`done` se retiene** en `1` (fila T12 lo deja en `1`) hasta que llegue un nuevo `start`.
+
+| Ciclo (diagrama) | Bus (CPU) | `start` | Núcleo (FSM / `busy` / `done`) | `d_out` que ve el CPU | Fila ASMD |
+| :---: | :--- | :---: | :--- | :---: | :---: |
+| c1 – c2 | escribe `CMD_ADDR` y luego `CTRL_STAT = 0x1` | $0$ | `IDLE` · $0$ · $1$ (viejo) | `0x200` | T1 |
+| c3 | lee `CTRL_STAT` (inmediato) | **$1$** | `IDLE` · $0$ · $1$ (viejo), enmascarado | `0x200` → registra `0x100` | T2 |
+| c4 – c5 | sondea `CTRL_STAT` | $0$ | `LOAD_CMD` · $1$ · $0$ | `0x100` | T3, T4 |
+| c6 en adelante | sondea `CTRL_STAT` | $0$ | `SCLK_LOW` / `SCLK_HIGH` · $1$ · $0$ | `0x100` | T5 – T8 y T10 |
+| d2 | sondea `CTRL_STAT` | $0$ | `STOP` con `sclk_tick` · $1$ · $0$ | `0x100` | T12 al final del ciclo |
+| d3 | sondea `CTRL_STAT` | $0$ | `IDLE` · $0$ · $1$ | `0x100` (aún) | T1 |
+| d4 en adelante | sondea `CTRL_STAT` | $0$ | `IDLE` · $0$ · $1$ (retenido) | `0x200` | T1 |
+
+La traza se obtuvo simulando `peripheral_spi_flash` junto con `spi_flash_controller` (una trama `WREN`, $71$ ciclos de `start` a `done`, $\approx 2.6\ \mu\text{s}$ a $27\text{ MHz}$).
+
+Patrón de uso desde el firmware (no requiere esperas artificiales tras escribir `start`):
+
+```c
+*(volatile uint32_t *)0x00450004 = (0x03u << 24) | 0x000010; // SPI_CMD_ADDR: Read @0x000010
+*(volatile uint32_t *)0x00450000 = 0x1;                      // SPI_CTRL_STAT: start
+while (!(*(volatile uint32_t *)0x00450000 & (1u << 9))) { }  // sondear done (bit 9)
+uint8_t dato = *(volatile uint32_t *)0x0045000C & 0xFF;      // SPI_RX_DATA
+```
+
+
 ## 4. Inferencia y Manejo de BRAM de Programa y Datos (`BRAM_PROG_DATA`)
 
 En una arquitectura **Von Neumann** como la del procesador **FemtoRV32**, las instrucciones del programa en C (`.text`), las constantes (`.rodata`), las variables globales (`.data`, `.bss`) y la pila (*stack*) comparten el mismo espacio de memoria principal. Para que el CPU ejecute código y acceda a variables sin estados de espera ni consumo de lógica combinacional, diseñé la memoria principal **`BRAM_PROG_DATA`** sobre los bloques **BSRAM** internos de la FPGA Gowin GW1NR-9.
@@ -371,3 +432,24 @@ Para integrar el subsistema de memorias con el procesador **FemtoRV32** y los pe
   3. Consulta periódicamente el registro de estado con `0x05` (*polling*) hasta verificar que el bit `BUSY` regrese a `0` (indicando que el borrado físico terminó).
   4. Envía nuevamente `0x06` (*Write Enable*), ya que la memoria desactiva automáticamente la protección de escritura tras completar el borrado.
   5. Envía `0x02` (*Page Program*) con la dirección `0x7F_0000` y los bytes del puntaje en formato binario directo, seguido de una última consulta con `0x05` hasta que `BUSY = 0`.
+
+---
+
+## 6. Declaración de Uso de Herramientas de Inteligencia Artificial
+
+> **Pendiente de revisión por el grupo.** Los campos marcados como **[COMPLETAR]** solo pueden confirmarlos los integrantes. Esta sección atiende la recomendación del informe de seguimiento de declarar el uso de IA.
+
+**Herramienta empleada:** Claude (Anthropic), en conversaciones de chat, a partir de los *issues* del repositorio y de este README.
+
+| Entregable | Qué se hizo con IA | Cómo se verificó |
+| :--- | :--- | :--- |
+| `rtl/spi_flash_controller.v` | Redacción del RTL según la sección 3 y revisión posterior (decodificación de `len`, byte de relleno `0x00` en lectura, avisos de lint). | `iverilog -Wall`, Yosys (`check -assert`, $0$ latches), Verilator `-Wall`, `make sim`, pruebas de mutación. |
+| `rtl/peripheral_spi_flash.v` | Redacción del adaptador y revisión posterior (`start` de un ciclo, `busy_rd`/`done_rd`, protección de escritura con `busy = 1`). | Igual que el anterior; además la consola simulada lo instancia (`projecto/consola`). |
+| `rtl/tb/tb_spi_flash_controller.v`, `tb_peripheral_spi_flash.v`, `tb/asmd_cov_monitor.v` | Redacción de los bancos de prueba y del monitor de cobertura de las filas T0–T12. | `make sim` ($67$ y $54$ comprobaciones en `PASA`); fallos inyectados deliberadamente (mutantes) detectados por los bancos. |
+| `rtl/Makefile` | Corrección de los objetivos `sim`, `lint`, `synth` y `pnr`. | `make sim`, `make lint`, `make synth`; `make sim` termina con error si algún banco da `FALLA`. |
+| `img/diagrama_handshake_bus_core_g2.svg`, `img/diagrama_adaptador_bus_g2.svg` | Generados con un script a partir de una traza de simulación RTL. | Contrastados con la traza ciclo a ciclo. |
+| Diagramas `.drawio.svg` y el resto del texto de este README | **[COMPLETAR: quién los elaboró y si se usó IA]** | **[COMPLETAR]** |
+
+**Trabajo propio del grupo:** **[COMPLETAR: qué decidió, revisó, probó y modificó cada integrante]**.
+
+**Comprensión del diseño:** cada integrante debe poder explicar en la sustentación el funcionamiento de los archivos anteriores (la tabla ASMD T0–T12, por qué `done` se retiene, el enmascarado `busy_rd`/`done_rd` y el registro `d_out`).
