@@ -49,7 +49,7 @@ module tb_peripheral_spi_flash;
 
     task check;
         input            ok;
-        input [8*72-1:0] msg;
+        input [8*100-1:0] msg;
         begin
             if (ok) begin $display("[PASA]  %0s", msg); passed = passed + 1; end
             else    begin $display("[FALLA] %0s", msg); failed = failed + 1; end
@@ -181,6 +181,107 @@ module tb_peripheral_spi_flash;
     endtask
 
     // ------------------------------------------------------------------------
+    // Trazabilidad con la tabla ASMD (README G2, seccion 3.5, filas T0-T12).
+    // Cada caso declara las filas que debe ejercitar; el monitor las detecta en
+    // el RTL y el banco comprueba que se cubrieron (PASA / FALLA automatico).
+    // ------------------------------------------------------------------------
+    localparam [12:0] T0  = 13'h0001, T1  = 13'h0002, T2  = 13'h0004, T3  = 13'h0008,
+                      T4  = 13'h0010, T5  = 13'h0020, T6  = 13'h0040, T7  = 13'h0080,
+                      T8  = 13'h0100, T9  = 13'h0200, T10 = 13'h0400, T11 = 13'h0800,
+                      T12 = 13'h1000;
+
+    reg         cov_clr;
+    wire [12:0] cov_rows;
+    reg  [12:0] total_rows;
+    integer     ri;
+    integer     t0b_before;
+    initial begin cov_clr = 1'b0; total_rows = 13'd0; t0b_before = 0; end
+
+    asmd_cov_monitor u_cov (
+        .clk(clk), .rst(rst), .state(dut.u_spi_core.u_fsm_control.state), .start(dut.u_spi_core.start),
+        .sclk_tick(dut.u_spi_core.sclk_tick), .bit_done(dut.u_spi_core.bit_done), .byte_done(dut.u_spi_core.byte_done),
+        .clr(cov_clr), .rows(cov_rows)
+    );
+
+    task case_begin;
+        begin
+            @(negedge clk); cov_clr = 1'b1;
+            @(negedge clk); cov_clr = 1'b0;
+        end
+    endtask
+
+    task case_end;
+        input [12:0]     objetivo;
+        input [8*10-1:0] etiqueta;
+        reg   [12:0]     got;
+        reg   [12:0]     miss;
+        begin
+            @(posedge clk); #1;
+            got = cov_rows;
+            $write("    Filas ASMD objetivo   :");
+            if (objetivo == 13'd0) $write(" (ninguna: logica combinacional / datapath)");
+            for (ri = 0; ri < 13; ri = ri + 1) if (objetivo[ri]) $write(" T%0d", ri);
+            $write("\n    Filas ASMD ejercitadas:");
+            if (got == 13'd0) $write(" (ninguna)");
+            for (ri = 0; ri < 13; ri = ri + 1) if (got[ri]) $write(" T%0d", ri);
+            $write("\n");
+            total_rows = total_rows | got;
+            if ((got & objetivo) == objetivo) begin
+                $display("[PASA]  %0s cubre las filas ASMD objetivo", etiqueta);
+                passed = passed + 1;
+            end else begin
+                miss = objetivo & ~got;
+                $write("[FALLA] %0s no cubrio las filas ASMD, faltan:", etiqueta);
+                for (ri = 0; ri < 13; ri = ri + 1) if (miss[ri]) $write(" T%0d", ri);
+                $write("\n");
+                failed = failed + 1;
+            end
+        end
+    endtask
+
+    task row_text;
+        input integer i;
+        begin
+            case (i)
+                0:  $write("cualquiera | rst = 1                        | IDLE     ");
+                1:  $write("IDLE       | start = 0                      | IDLE     ");
+                2:  $write("IDLE       | start = 1                      | LOAD_CMD ");
+                3:  $write("LOAD_CMD   | sclk_tick = 0                  | LOAD_CMD ");
+                4:  $write("LOAD_CMD   | sclk_tick = 1                  | SCLK_LOW ");
+                5:  $write("SCLK_LOW   | sclk_tick = 0                  | SCLK_LOW ");
+                6:  $write("SCLK_LOW   | sclk_tick = 1                  | SCLK_HIGH");
+                7:  $write("SCLK_HIGH  | sclk_tick = 0                  | SCLK_HIGH");
+                8:  $write("SCLK_HIGH  | tick & ~bit_done               | SCLK_LOW ");
+                9:  $write("SCLK_HIGH  | tick & bit_done & ~byte_done   | SCLK_LOW ");
+                10: $write("SCLK_HIGH  | tick & bit_done & byte_done    | STOP     ");
+                11: $write("STOP       | sclk_tick = 0                  | STOP     ");
+                12: $write("STOP       | sclk_tick = 1                  | IDLE     ");
+                default: ;
+            endcase
+        end
+    endtask
+
+    task cov_table;
+        integer j, faltan;
+        begin
+            $display("\n--- COBERTURA DE LA TABLA ASMD (README 3.5, filas T0-T12) ---");
+            faltan = 0;
+            for (j = 0; j < 13; j = j + 1) begin
+                $write("  T%0d", j);
+                if (j < 10) $write(" ");
+                $write(" | ");
+                row_text(j);
+                $display(" | veces = %0d", u_cov.cnt[j]);
+                if (u_cov.cnt[j] == 0) begin
+                    faltan = faltan + 1;
+                    $display("[FALLA] La fila T%0d de la tabla ASMD nunca se ejercito", j);
+                end
+            end
+            check(faltan == 0, "Las 13 filas T0-T12 de la tabla ASMD fueron ejercitadas");
+        end
+    endtask
+
+    // ------------------------------------------------------------------------
     // Secuencia de pruebas
     // ------------------------------------------------------------------------
     integer i, ev_before, cyc_before;
@@ -193,7 +294,7 @@ module tb_peripheral_spi_flash;
         $dumpfile("tb_peripheral_spi_flash.vcd");
         $dumpvars(0, tb_peripheral_spi_flash);
 
-        passed = 0; failed = 0;
+        passed = 0; failed = 0; total_rows = 13'd0;
         for (i = 0; i < 256; i = i + 1) flash_mem[i] = 8'hFF;
         flash_mem[8'h10] = 8'hA5;
         flash_mem[8'h11] = 8'h3C;
@@ -207,7 +308,9 @@ module tb_peripheral_spi_flash;
         #1;
 
         // ================== CASO 1: decodificador one-hot ==================
+        // Filas ASMD objetivo: (ninguna: decodificador combinacional)
         $display("\n--- CASO 1: decodificador local one-hot (0x00, 0x04, 0x08, 0x0C) ---");
+        case_begin;
         dec_cs = 1'b1;
         dec_addr = 16'h0000; #1; check(dec_sel === 4'b0001, "offset 0x00 -> SPI_CTRL_STAT (0001)");
         dec_addr = 16'h0004; #1; check(dec_sel === 4'b0010, "offset 0x04 -> SPI_CMD_ADDR  (0010)");
@@ -245,8 +348,11 @@ module tb_peripheral_spi_flash;
         end
         check(dec_ok, "Cada offset valido activa exactamente 1 bit (one-hot)");
 
+        case_end(13'd0, "CASO 1");
         // ================== CASO 2: reset y lectura de registros =============
+        // Filas ASMD objetivo: T1 (accesos a registros en reposo)
         $display("\n--- CASO 2: reset y lectura/escritura de registros ---");
+        case_begin;
         bus_read(REG_CTRL_STAT, r); check(r === 32'h0000_0000, "Tras reset: CTRL_STAT = 0");
         bus_read(REG_CMD_ADDR,  r); check(r === 32'h0000_0000, "Tras reset: CMD_ADDR  = 0");
         bus_read(REG_TX_DATA,   r); check(r === 32'h0000_0000, "Tras reset: TX_DATA   = 0");
@@ -284,17 +390,20 @@ module tb_peripheral_spi_flash;
         bus_read (REG_CMD_ADDR, r);
         check(r === 32'h0000_0001, "wmask = 0001 (cualquier byte) habilita la escritura");
 
+        case_end(T1, "CASO 2");
         // ================== CASO 3: pulso start de 1 ciclo ==================
+        // Filas ASMD objetivo: T1, T2, T4-T8, T10-T12 (start genera una trama WREN)
         $display("\n--- CASO 3: pulso start de 1 ciclo (bit[0] en 0x0045_0000, busy=0) ---");
+        case_begin;
         bus_write(REG_CMD_ADDR, {8'h06, 24'h000000}, 4'b1111);      // WREN, len = 1
         ev_before = start_events; cyc_before = start_cycles;
         bus_write(REG_CTRL_STAT, 32'h0000_0001, 4'b1111);
         repeat (6) @(posedge clk); #1;
         check(start_events - ev_before == 1 && start_cycles - cyc_before == 1,
-              "Escribir bit[0]=1 con busy=0 -> exactamente 1 pulso de 1 ciclo");
-        check(start_max_run == 1, "El pulso start nunca dura mas de 1 ciclo");
+              "[T2] Escribir bit[0]=1 con busy=0 -> exactamente 1 pulso de 1 ciclo");
+        check(start_max_run == 1, "[T2] El pulso start nunca dura mas de 1 ciclo");
         poll_done(r);
-        check(r[9:8] === 2'b10, "Trama WREN termina: done=1, busy=0");
+        check(r[9:8] === 2'b10, "[T12] Trama WREN termina: done=1, busy=0");
 
         // Escrituras que NO deben generar start
         ev_before = start_events;
@@ -307,7 +416,7 @@ module tb_peripheral_spi_flash;
         @(posedge clk); #1; wmask = 4'b0000;                // cs = 0
         repeat (6) @(posedge clk); #1;
         check(start_events == ev_before,
-              "Sin start: bit[0]=0, otro registro, wmask=0 o cs=0");
+              "[T1] Sin start: bit[0]=0, otro registro, wmask=0 o cs=0");
         bus_write(REG_CTRL_STAT, 32'h0000_0000, 4'b1111);   // restaura cs_hold=0
 
         // Dos escrituras de start en ciclos consecutivos -> un solo pulso
@@ -316,31 +425,37 @@ module tb_peripheral_spi_flash;
         bus_write_b2b(REG_CTRL_STAT, 32'h1, REG_CTRL_STAT, 32'h1);
         repeat (8) @(posedge clk); #1;
         check(start_events - ev_before == 1 && start_cycles - cyc_before == 1,
-              "2 escrituras de start en ciclos consecutivos -> 1 solo pulso de 1 ciclo");
+              "[T2] 2 escrituras de start en ciclos consecutivos -> 1 solo pulso de 1 ciclo");
         poll_done(r);
 
+        case_end(T1 | T2 | T4 | T5 | T6 | T7 | T8 | T10 | T11 | T12, "CASO 3");
         // ================== CASO 4: start ignorado con busy=1 ===============
+        // Filas ASMD objetivo: T7-T10 (start ignorado y registros protegidos con busy = 1)
         $display("\n--- CASO 4: start ignorado y registros protegidos con busy=1 ---");
+        case_begin;
         bus_write(REG_CMD_ADDR, {8'h20, 24'h7F0000}, 4'b1111);      // Sector Erase, len = 4
         bus_write(REG_TX_DATA, 32'h0000_0077, 4'b1111);
         bus_write(REG_CTRL_STAT, 32'h0000_0001, 4'b1111);
         repeat (40) @(posedge clk); #1;                             // trama en curso
         bus_read(REG_CTRL_STAT, r);
-        check(r[8] === 1'b1 && r[9] === 1'b0, "Durante la trama: busy=1, done=0");
+        check(r[8] === 1'b1 && r[9] === 1'b0, "[T7-T10] Durante la trama: busy=1, done=0");
         ev_before = start_events;
         bus_write(REG_CTRL_STAT, 32'h0000_0001, 4'b1111);           // start con busy=1
         repeat (4) @(posedge clk); #1;
-        check(start_events == ev_before, "start con busy=1 NO genera pulso");
+        check(start_events == ev_before, "[T7-T10] start con busy=1 NO genera pulso");
         bus_write(REG_CMD_ADDR, 32'hEE12_3456, 4'b1111);            // escritura con busy=1
         bus_write(REG_TX_DATA,  32'h0000_00EE, 4'b1111);
         poll_done(r);
         bus_read(REG_CMD_ADDR, r2);
-        check(r2 === {8'h20, 24'h7F0000}, "CMD_ADDR protegido: escritura con busy=1 ignorada");
+        check(r2 === {8'h20, 24'h7F0000}, "[T7-T10] CMD_ADDR protegido: escritura con busy=1 ignorada");
         bus_read(REG_TX_DATA, r2);
-        check(r2 === 32'h0000_0077, "TX_DATA protegido: escritura con busy=1 ignorada");
+        check(r2 === 32'h0000_0077, "[T7-T10] TX_DATA protegido: escritura con busy=1 ignorada");
 
+        case_end(T7 | T8 | T9 | T10, "CASO 4");
         // ================== CASO 5: d_out registrada =========================
+        // Filas ASMD objetivo: T1 (d_out es logica del adaptador, no de la FSM)
         $display("\n--- CASO 5: d_out registrada durante lecturas (cs && rd) ---");
+        case_begin;
         bus_write(REG_CMD_ADDR, 32'h0312_3456, 4'b1111);
         bus_write(REG_TX_DATA,  32'h0000_00AB, 4'b1111);
         bus_read (REG_TX_DATA, r);                                  // d_out = 0xAB
@@ -365,50 +480,62 @@ module tb_peripheral_spi_flash;
         check(d_out === 32'h0312_3456, "rd = 1 sin cs: d_out no cambia");
         rd = 1'b0;
 
+        case_end(T1, "CASO 5");
         // ================== CASO 6: lectura inmediata tras start ============
+        // Filas ASMD objetivo: T1, T2, T12 (handshake start / busy / done)
         $display("\n--- CASO 6: lectura inmediata tras start (sin 'done' viejo) ---");
+        case_begin;
         bus_write(REG_CMD_ADDR, {8'h06, 24'h000000}, 4'b1111);
         bus_write(REG_CTRL_STAT, 32'h0000_0001, 4'b1111);
         poll_done(r);                                               // done = 1 retenido
-        check(r[9] === 1'b1, "Estado previo: done = 1 retenido");
+        check(r[9] === 1'b1, "[T12] Estado previo: done = 1 retenido");
         bus_write(REG_CMD_ADDR, {8'h06, 24'h000000}, 4'b1111);
         bus_write(REG_CTRL_STAT, 32'h0000_0001, 4'b1111);
         bus_read (REG_CTRL_STAT, r);                                // lectura inmediata
         check(r[9:8] === 2'b01,
-              "Lectura inmediata tras start: busy=1 y done=0 (no el done viejo)");
+              "[T2] Lectura inmediata tras start: busy=1 y done=0 (no el done viejo)");
         poll_done(r);
-        check(r[9:8] === 2'b10, "Al terminar: done=1, busy=0");
+        check(r[9:8] === 2'b10, "[T12] Al terminar: done=1, busy=0");
         repeat (300) @(posedge clk); #1;
         bus_read(REG_CTRL_STAT, r);
-        check(r[9:8] === 2'b10, "done sigue retenido en 1 sin nuevo start");
+        check(r[9:8] === 2'b10, "[T1] done sigue retenido en 1 sin nuevo start");
 
+        case_end(T1 | T2 | T12, "CASO 6");
         // ================== CASO 7: flujo extremo a extremo =================
+        // Filas ASMD objetivo: T2, T9, T10, T12 (lectura de Flash de 5 bytes y rafaga cs_hold)
         $display("\n--- CASO 7: lectura de Flash extremo a extremo (0x03 @ 0x10) ---");
+        case_begin;
         bus_write(REG_TX_DATA,  32'h0000_0000, 4'b1111);
         bus_write(REG_CMD_ADDR, {8'h03, 24'h000010}, 4'b1111);
         bus_write(REG_CTRL_STAT, 32'h0000_0001, 4'b1111);
         poll_done(r);                                               // sin esperas artificiales
         bus_read(REG_RX_DATA, r);
-        check(r === 32'h0000_00A5, "SPI_RX_DATA = 0xA5 leido de la Flash");
+        check(r === 32'h0000_00A5, "[T10] SPI_RX_DATA = 0xA5 leido de la Flash");
 
         bus_write(REG_CMD_ADDR, {8'h03, 24'h000010}, 4'b1111);
         bus_write(REG_CTRL_STAT, 32'h0000_0003, 4'b1111);           // cs_hold = 1
         poll_done(r);
-        check(spi_cs_n === 1'b0, "cs_hold=1: spi_cs_n permanece en 0");
+        check(spi_cs_n === 1'b0, "[T12] cs_hold=1: spi_cs_n permanece en 0");
         bus_write(REG_CMD_ADDR, {8'h00, 24'h000000}, 4'b1111);      // 1 byte de relleno
         bus_write(REG_CTRL_STAT, 32'h0000_0001, 4'b1111);           // cs_hold = 0
         poll_done(r);
         bus_read(REG_RX_DATA, r);
-        check(r === 32'h0000_003C, "Rafaga: segundo byte = 0x3C");
-        check(spi_cs_n === 1'b1, "cs_hold=0: spi_cs_n liberado");
+        check(r === 32'h0000_003C, "[T10] Rafaga: segundo byte = 0x3C");
+        check(spi_cs_n === 1'b1, "[T12] cs_hold=0: spi_cs_n liberado");
 
+        case_end(T2 | T9 | T10 | T12, "CASO 7");
         // ================== CASO 8: reset =====================================
+        // Filas ASMD objetivo: T0 (reset del adaptador y del nucleo)
         $display("\n--- CASO 8: reset limpia registros ---");
+        case_begin;
         @(negedge clk); rst = 1'b1;
         repeat (2) @(posedge clk); #1 rst = 1'b0;
         repeat (2) @(posedge clk); #1;
         bus_read(REG_CMD_ADDR, r);  check(r === 32'h0, "Reset: CMD_ADDR = 0");
-        bus_read(REG_CTRL_STAT, r); check(r === 32'h0, "Reset: CTRL_STAT = 0 (busy=0, done=0)");
+        bus_read(REG_CTRL_STAT, r); check(r === 32'h0, "[T0] Reset: CTRL_STAT = 0 (busy=0, done=0)");
+
+        case_end(T0, "CASO 8");
+        cov_table;
 
         $display("\n====================================================");
         $display(" RESUMEN peripheral_spi_flash: %0d PASA | %0d FALLA", passed, failed);

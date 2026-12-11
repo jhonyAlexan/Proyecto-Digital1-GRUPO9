@@ -51,7 +51,7 @@ module tb_spi_flash_controller;
     // ------------------------------------------------------------------------
     task check;
         input        ok;
-        input [8*70-1:0] msg;
+        input [8*100-1:0] msg;
         begin
             if (ok) begin
                 $display("[PASA]  %0s", msg);
@@ -228,6 +228,107 @@ module tb_spi_flash_controller;
     endtask
 
     // ------------------------------------------------------------------------
+    // Trazabilidad con la tabla ASMD (README G2, seccion 3.5, filas T0-T12).
+    // Cada caso declara las filas que debe ejercitar; el monitor las detecta en
+    // el RTL y el banco comprueba que se cubrieron (PASA / FALLA automatico).
+    // ------------------------------------------------------------------------
+    localparam [12:0] T0  = 13'h0001, T1  = 13'h0002, T2  = 13'h0004, T3  = 13'h0008,
+                      T4  = 13'h0010, T5  = 13'h0020, T6  = 13'h0040, T7  = 13'h0080,
+                      T8  = 13'h0100, T9  = 13'h0200, T10 = 13'h0400, T11 = 13'h0800,
+                      T12 = 13'h1000;
+
+    reg         cov_clr;
+    wire [12:0] cov_rows;
+    reg  [12:0] total_rows;
+    integer     ri;
+    integer     t0b_before;
+    initial begin cov_clr = 1'b0; total_rows = 13'd0; t0b_before = 0; end
+
+    asmd_cov_monitor u_cov (
+        .clk(clk), .rst(rst), .state(dut.u_fsm_control.state), .start(start),
+        .sclk_tick(dut.sclk_tick), .bit_done(dut.bit_done), .byte_done(dut.byte_done),
+        .clr(cov_clr), .rows(cov_rows)
+    );
+
+    task case_begin;
+        begin
+            @(negedge clk); cov_clr = 1'b1;
+            @(negedge clk); cov_clr = 1'b0;
+        end
+    endtask
+
+    task case_end;
+        input [12:0]     objetivo;
+        input [8*10-1:0] etiqueta;
+        reg   [12:0]     got;
+        reg   [12:0]     miss;
+        begin
+            @(posedge clk); #1;
+            got = cov_rows;
+            $write("    Filas ASMD objetivo   :");
+            if (objetivo == 13'd0) $write(" (ninguna: logica combinacional / datapath)");
+            for (ri = 0; ri < 13; ri = ri + 1) if (objetivo[ri]) $write(" T%0d", ri);
+            $write("\n    Filas ASMD ejercitadas:");
+            if (got == 13'd0) $write(" (ninguna)");
+            for (ri = 0; ri < 13; ri = ri + 1) if (got[ri]) $write(" T%0d", ri);
+            $write("\n");
+            total_rows = total_rows | got;
+            if ((got & objetivo) == objetivo) begin
+                $display("[PASA]  %0s cubre las filas ASMD objetivo", etiqueta);
+                passed = passed + 1;
+            end else begin
+                miss = objetivo & ~got;
+                $write("[FALLA] %0s no cubrio las filas ASMD, faltan:", etiqueta);
+                for (ri = 0; ri < 13; ri = ri + 1) if (miss[ri]) $write(" T%0d", ri);
+                $write("\n");
+                failed = failed + 1;
+            end
+        end
+    endtask
+
+    task row_text;
+        input integer i;
+        begin
+            case (i)
+                0:  $write("cualquiera | rst = 1                        | IDLE     ");
+                1:  $write("IDLE       | start = 0                      | IDLE     ");
+                2:  $write("IDLE       | start = 1                      | LOAD_CMD ");
+                3:  $write("LOAD_CMD   | sclk_tick = 0                  | LOAD_CMD ");
+                4:  $write("LOAD_CMD   | sclk_tick = 1                  | SCLK_LOW ");
+                5:  $write("SCLK_LOW   | sclk_tick = 0                  | SCLK_LOW ");
+                6:  $write("SCLK_LOW   | sclk_tick = 1                  | SCLK_HIGH");
+                7:  $write("SCLK_HIGH  | sclk_tick = 0                  | SCLK_HIGH");
+                8:  $write("SCLK_HIGH  | tick & ~bit_done               | SCLK_LOW ");
+                9:  $write("SCLK_HIGH  | tick & bit_done & ~byte_done   | SCLK_LOW ");
+                10: $write("SCLK_HIGH  | tick & bit_done & byte_done    | STOP     ");
+                11: $write("STOP       | sclk_tick = 0                  | STOP     ");
+                12: $write("STOP       | sclk_tick = 1                  | IDLE     ");
+                default: ;
+            endcase
+        end
+    endtask
+
+    task cov_table;
+        integer j, faltan;
+        begin
+            $display("\n--- COBERTURA DE LA TABLA ASMD (README 3.5, filas T0-T12) ---");
+            faltan = 0;
+            for (j = 0; j < 13; j = j + 1) begin
+                $write("  T%0d", j);
+                if (j < 10) $write(" ");
+                $write(" | ");
+                row_text(j);
+                $display(" | veces = %0d", u_cov.cnt[j]);
+                if (u_cov.cnt[j] == 0) begin
+                    faltan = faltan + 1;
+                    $display("[FALLA] La fila T%0d de la tabla ASMD nunca se ejercito", j);
+                end
+            end
+            check(faltan == 0, "Las 13 filas T0-T12 de la tabla ASMD fueron ejercitadas");
+        end
+    endtask
+
+    // ------------------------------------------------------------------------
     // Secuencia de pruebas
     // ------------------------------------------------------------------------
     integer i;
@@ -238,7 +339,7 @@ module tb_spi_flash_controller;
         $dumpfile("tb_spi_flash_controller.vcd");
         $dumpvars(0, tb_spi_flash_controller);
 
-        passed = 0; failed = 0; mosi_bytes = 0; frame_rises = 0; rise_cnt = 0;
+        passed = 0; failed = 0; total_rows = 13'd0; mosi_bytes = 0; frame_rises = 0; rise_cnt = 0;
         for (i = 0; i < 256; i = i + 1) flash_mem[i] = 8'hFF;
         flash_mem[8'h10] = 8'hA5;
         flash_mem[8'h11] = 8'h3C;
@@ -253,87 +354,119 @@ module tb_spi_flash_controller;
         #1;
 
         // ---------------- CASO 1: reset / reposo (T0, T1) -------------------
+        // Filas ASMD objetivo: T0, T1
         $display("\n--- CASO 1: reset sincrono y reposo IDLE ---");
-        check(spi_cs_n === 1'b1, "IDLE: spi_cs_n = 1");
-        check(spi_sclk === 1'b0, "IDLE: spi_sclk = 0 (CPOL = 0)");
-        check(busy === 1'b0 && done === 1'b0, "IDLE: busy = 0 y done = 0 tras reset");
-        check(dut.u_fsm_control.state === 3'b000, "IDLE: estado = 000");
+        case_begin;
+        // Un reset aplicado en reposo tambien recorre la fila T0
+        @(negedge clk); rst = 1'b1;
+        repeat (2) @(posedge clk);
+        #1 rst = 1'b0;
+        repeat (3) @(posedge clk);
+        #1;
+        check(spi_cs_n === 1'b1, "[T0/T1] IDLE: spi_cs_n = 1");
+        check(spi_sclk === 1'b0, "[T0/T1] IDLE: spi_sclk = 0 (CPOL = 0)");
+        check(busy === 1'b0 && done === 1'b0, "[T0] IDLE: busy = 0 y done = 0 tras reset");
+        check(dut.u_fsm_control.state === 3'b000, "[T0/T1] IDLE: estado = 000");
 
+        case_end(T0 | T1, "CASO 1");
         // ---------------- CASO 2: len = 1 (WREN 0x06) -----------------------
+        // Filas ASMD objetivo: T2, T4-T8, T10-T12 (len = 1: sin T9)
         $display("\n--- CASO 2: len = 1 (WREN 0x06) ---");
+        case_begin;
         run_frame(8'h06, 24'h000000, 8'h00, 1'b0);
-        check(dut.u_datapath.len === 3'd1, "len decodificado = 1 para 0x06");
-        check(frame_rises == 8,  "8 flancos de subida de SCLK (1 byte)");
-        check(mosi_bytes == 1 && mosi_log[0] === 8'h06, "MOSI = 0x06");
-        check(done === 1'b1 && busy === 1'b0, "done = 1, busy = 0 al terminar");
-        check(spi_cs_n === 1'b1 && spi_sclk === 1'b0, "CS# liberado y SCLK en bajo");
+        check(dut.u_datapath.len === 3'd1, "[T2] len decodificado = 1 para 0x06");
+        check(frame_rises == 8,  "[T6] 8 flancos de subida de SCLK (1 byte)");
+        check(mosi_bytes == 1 && mosi_log[0] === 8'h06, "[T4] MOSI = 0x06");
+        check(done === 1'b1 && busy === 1'b0, "[T12] done = 1, busy = 0 al terminar");
+        check(spi_cs_n === 1'b1 && spi_sclk === 1'b0, "[T12] CS# liberado y SCLK en bajo");
 
+        case_end(T2 | T4 | T5 | T6 | T7 | T8 | T10 | T11 | T12, "CASO 2");
         // ---------------- CASO 3: len = 2 (RDSR 0x05) -----------------------
+        // Filas ASMD objetivo: T2, T4-T12 (len = 2)
         $display("\n--- CASO 3: len = 2 (RDSR 0x05) ---");
+        case_begin;
         run_frame(8'h05, 24'h000000, 8'h00, 1'b0);
-        check(dut.u_datapath.len === 3'd2, "len decodificado = 2 para 0x05");
-        check(frame_rises == 16, "16 flancos de subida de SCLK (2 bytes)");
-        check(rx_data === 8'h02, "rx_data = 0x02 (status register)");
-        check(done === 1'b1 && busy === 1'b0, "done = 1, busy = 0 al terminar");
+        check(dut.u_datapath.len === 3'd2, "[T2] len decodificado = 2 para 0x05");
+        check(frame_rises == 16, "[T6] 16 flancos de subida de SCLK (2 bytes)");
+        check(rx_data === 8'h02, "[T10] rx_data = 0x02 (status register)");
+        check(done === 1'b1 && busy === 1'b0, "[T12] done = 1, busy = 0 al terminar");
 
+        case_end(T2 | T4 | T5 | T6 | T7 | T8 | T10 | T11 | T12 | T9, "CASO 3");
         // ---------------- CASO 4: len = 4 (Sector Erase 0x20) ---------------
+        // Filas ASMD objetivo: T2, T4-T12 (len = 4)
         $display("\n--- CASO 4: len = 4 (Sector Erase 0x20) ---");
+        case_begin;
         run_frame(8'h20, 24'h7F1234, 8'h00, 1'b0);
-        check(dut.u_datapath.len === 3'd4, "len decodificado = 4 para 0x20");
-        check(frame_rises == 32, "32 flancos de subida de SCLK (4 bytes)");
-        check(mosi_bytes == 4, "El esclavo recibio exactamente 4 bytes");
+        check(dut.u_datapath.len === 3'd4, "[T2] len decodificado = 4 para 0x20");
+        check(frame_rises == 32, "[T6] 32 flancos de subida de SCLK (4 bytes)");
+        check(mosi_bytes == 4, "[T9] El esclavo recibio exactamente 4 bytes");
         check(mosi_log[0] === 8'h20 && mosi_log[1] === 8'h7F &&
               mosi_log[2] === 8'h12 && mosi_log[3] === 8'h34,
-              "MOSI = 20 7F 12 34 (cmd + addr MSB primero)");
+              "[T4/T9] MOSI = 20 7F 12 34 (cmd + addr MSB primero)");
 
+        case_end(T2 | T4 | T5 | T6 | T7 | T8 | T10 | T11 | T12 | T9, "CASO 4");
         // ---------------- CASO 5: len = 5 (Read 0x03) -----------------------
+        // Filas ASMD objetivo: T2, T4-T12 (len = 5)
         $display("\n--- CASO 5: len = 5 (Read Data 0x03 @ 0x000010) ---");
+        case_begin;
         run_frame(8'h03, 24'h000010, 8'hFF, 1'b0);   // tx_data=0xFF: el HW debe enviar 0x00 de relleno
-        check(dut.u_datapath.len === 3'd5, "len decodificado = 5 para 0x03");
-        check(frame_rises == 40, "40 flancos de subida de SCLK (5 bytes)");
-        check(mosi_bytes == 5, "El esclavo recibio exactamente 5 bytes");
+        check(dut.u_datapath.len === 3'd5, "[T2] len decodificado = 5 para 0x03");
+        check(frame_rises == 40, "[T6] 40 flancos de subida de SCLK (5 bytes)");
+        check(mosi_bytes == 5, "[T9] El esclavo recibio exactamente 5 bytes");
         check(mosi_log[0] === 8'h03 && mosi_log[1] === 8'h00 &&
               mosi_log[2] === 8'h00 && mosi_log[3] === 8'h10,
-              "MOSI = 03 00 00 10 (cmd + addr)");
-        check(rx_data === 8'hA5, "rx_data = 0xA5 (byte leido de la Flash)");
-        check(mosi_log[4] === 8'h00, "Byte de relleno de lectura = 0x00 (aunque tx_data=0xFF)");
+              "[T4/T9] MOSI = 03 00 00 10 (cmd + addr)");
+        check(rx_data === 8'hA5, "[T10] rx_data = 0xA5 (byte leido de la Flash)");
+        check(mosi_log[4] === 8'h00, "[T9] Byte de relleno de lectura = 0x00 (aunque tx_data=0xFF)");
 
+        case_end(T2 | T4 | T5 | T6 | T7 | T8 | T10 | T11 | T12 | T9, "CASO 5");
         // ---------------- CASO 6: len = 5 (Page Program 0x02) ---------------
+        // Filas ASMD objetivo: T2, T4-T12 (len = 5)
         $display("\n--- CASO 6: len = 5 (Page Program 0x02 con dato 0x5A) ---");
+        case_begin;
         run_frame(8'h02, 24'h123456, 8'h5A, 1'b0);
-        check(dut.u_datapath.len === 3'd5, "len decodificado = 5 para 0x02");
-        check(frame_rises == 40, "40 flancos de subida de SCLK (5 bytes)");
+        check(dut.u_datapath.len === 3'd5, "[T2] len decodificado = 5 para 0x02");
+        check(frame_rises == 40, "[T6] 40 flancos de subida de SCLK (5 bytes)");
         check(mosi_log[0] === 8'h02 && mosi_log[1] === 8'h12 &&
               mosi_log[2] === 8'h34 && mosi_log[3] === 8'h56 &&
               mosi_log[4] === 8'h5A,
-              "MOSI = 02 12 34 56 5A (cmd + addr + dato)");
+              "[T4/T9] MOSI = 02 12 34 56 5A (cmd + addr + dato)");
 
+        case_end(T2 | T4 | T5 | T6 | T7 | T8 | T10 | T11 | T12 | T9, "CASO 6");
         // ---------------- CASO 7: retencion de done -------------------------
+        // Filas ASMD objetivo: T1 (done se retiene en IDLE)
         $display("\n--- CASO 7: done retenido hasta un nuevo start ---");
-        check(done === 1'b1, "done = 1 justo al terminar");
+        case_begin;
+        check(done === 1'b1, "[T12] done = 1 justo al terminar");
         repeat (500) @(posedge clk);
         #1;
-        check(done === 1'b1 && busy === 1'b0, "done sigue en 1 tras 500 ciclos sin start");
+        check(done === 1'b1 && busy === 1'b0, "[T1] done sigue en 1 tras 500 ciclos sin start");
         // Un cambio de cs_hold / cmd / addr NO debe limpiar done
         cmd = 8'h06; addr = 24'h111111; cs_hold = 1'b0;
         repeat (20) @(posedge clk);
         #1;
-        check(done === 1'b1, "done no se limpia por cambios en cmd/addr/cs_hold");
+        check(done === 1'b1, "[T1] done no se limpia por cambios en cmd/addr/cs_hold");
 
+        case_end(T1, "CASO 7");
         // ---------------- CASO 8: start limpia done -------------------------
+        // Filas ASMD objetivo: T2, T12 (start limpia done / done = 1)
         $display("\n--- CASO 8: el nuevo start limpia done y levanta busy ---");
+        case_begin;
         mosi_bytes = 0; frame_rises = 0;
         cmd = 8'h06; addr = 24'h0; tx_data = 8'h00; cs_hold = 1'b0;
         pulse_start;
         // start dura 1 ciclo; la FSM debe responder en <= 2 ciclos
         repeat (2) @(posedge clk);
         #1;
-        check(busy === 1'b1 && done === 1'b0, "tras start: busy = 1 y done = 0");
+        check(busy === 1'b1 && done === 1'b0, "[T2] tras start: busy = 1 y done = 0");
         wait_done;
-        check(done === 1'b1 && busy === 1'b0, "al finalizar: done = 1 de nuevo");
+        check(done === 1'b1 && busy === 1'b0, "[T12] al finalizar: done = 1 de nuevo");
 
+        case_end(T2 | T12, "CASO 8");
         // ---------------- CASO 9: start ignorado mientras busy --------------
+        // Filas ASMD objetivo: T7-T10 (start espurio ignorado en SCLK_LOW/HIGH)
         $display("\n--- CASO 9: start durante una trama en curso se ignora ---");
+        case_begin;
         mosi_bytes = 0; frame_rises = 0;
         cmd = 8'h20; addr = 24'h000100; tx_data = 8'h00; cs_hold = 1'b0;
         pulse_start;
@@ -342,28 +475,34 @@ module tb_spi_flash_controller;
         pulse_start;                        // start espurio con busy = 1
         wait_done;
         check(frame_rises == 32 && mosi_bytes == 4,
-              "La trama de 4 bytes no se altero por el start espurio");
-        check(mosi_log[0] === 8'h20, "El comando original 0x20 se conservo");
+              "[T7-T10] La trama de 4 bytes no se altero por el start espurio");
+        check(mosi_log[0] === 8'h20, "[T7-T10] El comando original 0x20 se conservo");
 
+        case_end(T7 | T8 | T9 | T10, "CASO 9");
         // ---------------- CASO 10: cs_hold y rafaga -------------------------
+        // Filas ASMD objetivo: T1, T2, T12 (cs_hold)
         $display("\n--- CASO 10: cs_hold = 1 y lectura continua en rafaga ---");
+        case_begin;
         run_frame(8'h03, 24'h000010, 8'h00, 1'b1);
-        check(rx_data === 8'hA5, "Rafaga byte 0: rx_data = 0xA5");
-        check(spi_cs_n === 1'b0, "cs_hold=1: spi_cs_n permanece en 0 tras la trama");
-        check(spi_sclk === 1'b0, "cs_hold=1: spi_sclk vuelve a 0");
+        check(rx_data === 8'hA5, "[T10] Rafaga byte 0: rx_data = 0xA5");
+        check(spi_cs_n === 1'b0, "[T12] cs_hold=1: spi_cs_n permanece en 0 tras la trama");
+        check(spi_sclk === 1'b0, "[T12] cs_hold=1: spi_sclk vuelve a 0");
         repeat (30) @(posedge clk);
         #1;
-        check(spi_cs_n === 1'b0, "cs_hold=1: CS# sigue en 0 en reposo");
+        check(spi_cs_n === 1'b0, "[T1] cs_hold=1: CS# sigue en 0 en reposo");
         run_frame(8'h00, 24'h000000, 8'h00, 1'b1);   // len = 1 (byte de relleno)
-        check(frame_rises == 8, "Rafaga byte 1: trama de 1 byte (8 flancos)");
-        check(rx_data === 8'h3C, "Rafaga byte 1: rx_data = 0x3C (autoincremento)");
-        check(spi_cs_n === 1'b0, "cs_hold=1: CS# sigue en 0 entre bytes");
+        check(frame_rises == 8, "[T10] Rafaga byte 1: trama de 1 byte (8 flancos)");
+        check(rx_data === 8'h3C, "[T10] Rafaga byte 1: rx_data = 0x3C (autoincremento)");
+        check(spi_cs_n === 1'b0, "[T12] cs_hold=1: CS# sigue en 0 entre bytes");
         run_frame(8'h00, 24'h000000, 8'h00, 1'b0);   // ultimo byte, libera CS#
-        check(rx_data === 8'h7E, "Rafaga byte 2: rx_data = 0x7E");
-        check(spi_cs_n === 1'b1, "cs_hold=0: CS# liberado al cerrar la rafaga");
+        check(rx_data === 8'h7E, "[T10] Rafaga byte 2: rx_data = 0x7E");
+        check(spi_cs_n === 1'b1, "[T12] cs_hold=0: CS# liberado al cerrar la rafaga");
 
+        case_end(T1 | T2 | T12, "CASO 10");
         // ---------------- CASO 11: sincronizador 2-FF -----------------------
+        // Filas ASMD objetivo: (ninguna: 2-FF es camino de datos)
         $display("\n--- CASO 11: sincronizador 2-FF en spi_miso ---");
+        case_begin;
         @(negedge clk);
         miso_old = dut.u_datapath.miso_sync;
         spi_miso = ~miso_old;
@@ -375,8 +514,12 @@ module tb_spi_flash_controller;
               "Tras 2 ciclos miso_sync refleja spi_miso (2do FF)");
         spi_miso = 1'b0;
 
+        case_end(13'd0, "CASO 11");
         // ---------------- CASO 12: reset a mitad de trama -------------------
+        // Filas ASMD objetivo: T0 desde un estado distinto de IDLE, T2
         $display("\n--- CASO 12: reset a mitad de una trama ---");
+        case_begin;
+        t0b_before = u_cov.t0_busy;
         mosi_bytes = 0; frame_rises = 0;
         cmd = 8'h03; addr = 24'h000010; tx_data = 8'h00; cs_hold = 1'b0;
         pulse_start;
@@ -384,14 +527,18 @@ module tb_spi_flash_controller;
         @(negedge clk); rst = 1'b1;
         repeat (2) @(posedge clk);
         #1;
-        check(spi_cs_n === 1'b1 && spi_sclk === 1'b0, "rst: CS# = 1 y SCLK = 0");
-        check(busy === 1'b0 && done === 1'b0, "rst: busy = 0 y done = 0");
-        check(dut.u_fsm_control.state === 3'b000, "rst: FSM de vuelta en IDLE");
+        check(spi_cs_n === 1'b1 && spi_sclk === 1'b0, "[T0] rst: CS# = 1 y SCLK = 0");
+        check(busy === 1'b0 && done === 1'b0, "[T0] rst: busy = 0 y done = 0");
+        check(dut.u_fsm_control.state === 3'b000, "[T0] rst: FSM de vuelta en IDLE");
         @(negedge clk); rst = 1'b0;
         repeat (4) @(posedge clk);
         run_frame(8'h06, 24'h0, 8'h00, 1'b0);
         check(frame_rises == 8 && mosi_log[0] === 8'h06 && done === 1'b1,
-              "Tras el reset, una trama nueva funciona con normalidad");
+              "[T0>T2] Tras el reset, una trama nueva funciona con normalidad");
+
+        check(u_cov.t0_busy > t0b_before, "[T0] el reset interrumpio una trama en curso (FSM fuera de IDLE)");
+        case_end(T0 | T2, "CASO 12");
+        cov_table;
 
         // ---------------- Verificaciones globales de Modo 0 -----------------
         $display("\n--- VERIFICACIONES GLOBALES DE SPI MODO 0 ---");
