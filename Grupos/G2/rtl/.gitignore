@@ -1,0 +1,4 @@
+# Artefactos de make sim / synth / pnr (no subir al repositorio)
+build/
+*.vcd
+*.vvp
