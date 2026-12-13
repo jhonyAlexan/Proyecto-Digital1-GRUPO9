@@ -98,6 +98,9 @@ module tb_hub75_core;
     if (lat) pulsos_lat = pulsos_lat + 1;
   end
 
+  // Tiempos para medir el periodo de fila (T7); se declaran antes de usarse
+  time t_subida = 0, t_dato_ant = 0;
+
   always @(posedge lat) if (!rst) begin
     en_lat     = 1;
     pulsos_lat = 0;
@@ -147,7 +150,6 @@ module tb_hub75_core;
 
   // T7: periodo de fila, medido entre subidas de LAT de dos latches de datos
   // seguidos (se reinicia tras la configuración o al deshabilitar)
-  time t_subida = 0, t_dato_ant = 0;
   always @(posedge lat) if (!rst) t_subida = $time;
 
   // T6: duración de OE activo
