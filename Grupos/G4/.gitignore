@@ -1,0 +1,4 @@
+build/
+firmware.hex
+*.vcd
+*.vvp
