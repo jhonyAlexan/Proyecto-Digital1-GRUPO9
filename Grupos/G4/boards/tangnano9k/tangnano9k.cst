@@ -29,34 +29,39 @@ IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "uart_tx" 17;
 IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
-// Panel HUB75 64x64 (todos en bancos de 3,3 V). Se evitan 68-75 (HDMI),
-// 59-62 (flash SPI), 25-28 (flash externa de G2), 17-18 (UART) y 52 (reloj).
-// Confirmar cada número con el Pinmap de la wiki de Sipeed antes de cablear.
-IO_LOC "r1" 76;
+// Panel HUB75 64x64: los mismos pines de la consola (projecto/consola,
+// 10-dic), para que el mismo cable sirva en las dos. Las 14 señales van en
+// 14 posiciones seguidas del conector J5 (J5-9 a J5-22), en bancos de 3,3 V.
+// Los pines 33-35 y 40-42 también llegan al conector de la pantalla LCD de la
+// placa: ese conector debe quedar vacío. Confirmar el orden de J5 con la
+// serigrafía de la placa antes de cablear.
+// OE es activo en bajo: con PULL_MODE=UP el panel queda apagado mientras la
+// FPGA se configura.
+IO_LOC "r1" 29;         // J5-9
 IO_PORT "r1" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "g1" 77;
+IO_LOC "g1" 30;         // J5-10
 IO_PORT "g1" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "b1" 48;
+IO_LOC "b1" 33;         // J5-11
 IO_PORT "b1" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "r2" 49;
+IO_LOC "r2" 34;         // J5-12
 IO_PORT "r2" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "g2" 51;
+IO_LOC "g2" 40;         // J5-13
 IO_PORT "g2" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "b2" 53;
+IO_LOC "b2" 35;         // J5-14
 IO_PORT "b2" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "addr_a" 54;
-IO_PORT "addr_a" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "addr_b" 55;
-IO_PORT "addr_b" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "addr_c" 56;
-IO_PORT "addr_c" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "addr_d" 57;
-IO_PORT "addr_d" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "addr_e" 29;
+IO_LOC "addr_e" 41;     // J5-15
 IO_PORT "addr_e" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "hub75_clk" 30;
+IO_LOC "addr_a" 42;     // J5-16
+IO_PORT "addr_a" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_b" 51;     // J5-17
+IO_PORT "addr_b" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_c" 53;     // J5-18
+IO_PORT "addr_c" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "addr_d" 54;     // J5-19
+IO_PORT "addr_d" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "hub75_clk" 55;  // J5-20
 IO_PORT "hub75_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "hub75_lat" 33;
+IO_LOC "hub75_lat" 56;  // J5-21
 IO_PORT "hub75_lat" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
-IO_LOC "hub75_oe" 34;
-IO_PORT "hub75_oe" IO_TYPE=LVCMOS33 PULL_MODE=DOWN DRIVE=8;
+IO_LOC "hub75_oe" 57;   // J5-22
+IO_PORT "hub75_oe" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
