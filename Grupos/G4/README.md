@@ -308,6 +308,8 @@ Codificación: 3 bits (IDLE = 0, INIT1 = 1, INIT2 = 2, SHIFT = 3, LATCH = 4, DIS
 - Bajar `EN` no corta la fila en curso: la decisión se toma en el último tick de DISPLAY (T7 o T8). Subir `EN` desde IDLE repite la configuración del driver.
 - El barrido es autónomo: el procesador solo escribe registros y el framebuffer.
 
+> Uso de IA: la figura 12 y el texto de la sección 9 se elaboraron con ayuda de un asistente de IA (Claude) a partir del ASMD y de la tabla de transferencias.
+
 
 ### 10. Integración al SoC con FemtoRV32 Quark
 
@@ -418,7 +420,6 @@ El RTL sigue la división de las secciones 7 a 9: un módulo por bloque, con los
 | `firmware/` | `hub75.h` (funciones en C de la pantalla), `pixel.c` (programa mínimo) y `prueba_pantalla_video.c` |
 | `Board/` | Prueba del core sin procesador en la Tang Primer 25K y sus pines |
 | `boards/tangnano9k/` | Módulo superior del SoC y pines en la Tang Nano 9K (placa del grupo) |
-| `sim/` | Vistas de GTKWave |
 
 Parámetros: `CLK_DIV` (ciclos de `clk` por tick, ≥ 2 por la latencia de la memoria) y `DISPLAY_TICKS` (DT). Valores del diseño: 2 y 1024.
 
@@ -427,7 +428,10 @@ Cómo simular (Icarus Verilog y GTKWave), desde `Grupos/G4/`:
     make sim-core     # banco del core
     make sim-regs     # banco de registros
     make sim-soc      # SOC y firmware
+    make syn BOARD=tangnano9k   # bitstream para la Tang Nano 9K
     make clean
+
+Los objetivos de simulación pasan a Icarus las opciones `IV_RELAX` (`-gno-strict-declaration`), como el `Makefile` de la consola, para que compilen también con el Icarus 14 del entorno del curso. El SoC de prueba y su firmware usan el procesador, la memoria, `soc.h`, `crt0.S` y `linker.ld` de `projecto/consola`; la síntesis usa la misma cadena abierta que la consola (`yosys`, `nextpnr-himbaechel`, `gowin_pack`).
 
 #### 11.1 Banco del core
 
@@ -485,21 +489,28 @@ Para el juego, `firmware/hub75.h` reúne las funciones en C de la pantalla: `pan
 
 ### 12. Pines
 
-El core no depende de la placa: solo cambian el módulo superior y los pines.
+El core no depende de la placa: solo cambian el módulo superior y los pines. En la Tang Nano 9K, G4 usa **los mismos pines que la consola** (`projecto/consola/boards/tangnano9k/tangnano9k.cst`, versión del 10 de diciembre), para que el mismo cable sirva para probar la pantalla sola y la consola completa.
 
-| Señal | Tang Nano 9K (`boards/tangnano9k/`, 27 MHz) | Tang Primer 25K (`Board/`, 50 MHz) |
-|---|---|---|
-| R1, G1, B1 | 76, 77, 79 | K2, L1, K4 |
-| R2, G2, B2 | 80, 81, 82 | L3, C2, F1 |
-| A, B, C, D, E | 83, 84, 85, 86, 29 | D1, J2, H4, H2, A1 |
-| CLK, LAT, OE | 30, 33, 34 | J7, L8, K10 |
-| Reloj, reset | 52, 4 (S1) | E2, H11 |
+| Señal HUB75 | Tang Nano 9K (`boards/tangnano9k/`, 27 MHz) | Conector J5 | Tang Primer 25K (`Board/`, 50 MHz) |
+|---|---|---|---|
+| R1, G1, B1 | 29, 30, 33 | J5-9, J5-10, J5-11 | K2, L1, K4 |
+| R2, G2, B2 | 34, 40, 35 | J5-12, J5-13, J5-14 | L3, C2, F1 |
+| E, A, B, C, D | 41, 42, 51, 53, 54 | J5-15 a J5-19 | A1, D1, J2, H4, H2 |
+| CLK, LAT, OE | 55, 56, 57 | J5-20, J5-21, J5-22 | J7, L8, K10 |
+| Reloj, reset | 52, 4 (S1) | — | E2, H11 |
+
+Las 14 señales del panel quedan en 14 posiciones seguidas del conector J5, en el orden del cable: `r1 g1 b1 r2 g2 b2 E A B C D CLK LAT OE`. Antes de cablear hay que confirmar ese orden con la serigrafía de la placa.
 
 ![Pines de la Tang Primer 25K](Board/Imagen%20pegada.png)
 
-Figura 16: Conector de 40 pines de la Tang Primer 25K (imagen de Sipeed). De aquí salen los pines del panel de la columna de la derecha: K2, L1, K4, L3, C2, F1, D1, J2, H4, H2, A1, J7, L8 y K10.
+Figura 16: Conector de 40 pines de la Tang Primer 25K (imagen de Sipeed). De aquí salen los pines del panel de la última columna: K2, L1, K4, L3, C2, F1, D1, J2, H4, H2, A1, J7, L8 y K10.
 
-En la Tang Nano 9K todos los pines del panel están en bancos de 3,3 V; el banco 3, de botones y LEDs, es de 1,8 V. Se evitan 68–75 (HDMI), 59–62 (Flash SPI de G2), 25–28 (Flash externa de G2), 17–18 (UART) y 52 (reloj). El GND de la placa va unido al del panel.
+Restricciones en la Tang Nano 9K:
+- Todos los pines del panel están en bancos de 3,3 V; el banco 3, de botones y LEDs, es de 1,8 V.
+- Los pines 33–35 y 40–42 también llegan al conector de la pantalla LCD de la placa: ese conector debe quedar vacío.
+- Los pines 25–28 son del audio (G5) y de los mandos (G1) en la consola; 59–62 son de la Flash SPI (G2), 17–18 de la UART y 52 del reloj.
+- `OE` es activo en bajo, así que su resistencia interna va hacia arriba (`PULL_MODE=UP`): mientras la FPGA se configura, el panel queda apagado en lugar de encenderse con datos al azar.
+- El panel se alimenta aparte con 5 V; el GND de la placa va unido al del panel.
 
 Con `CLK_DIV = 2`, a 27 MHz el refresco es de unos 366 Hz y a 50 MHz de unos 678 Hz; en los dos casos no hay parpadeo. La prueba en placa sin procesador se hizo en la Tang Primer 25K; en la Tang Nano 9K está pendiente.
 
