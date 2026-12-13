@@ -247,7 +247,7 @@ El juego no ve los periféricos: ve direcciones. El `chip_select` del SoC mira l
 |---|---|---|---|
 | `0x0040` | UART del SoC | curso | — (el programa de pruebas usa el LED, bit 2 del control) |
 | `0x0041` | GPIO | curso | Lee el botón de la consola |
-| `0x0043` | Audio | G5 | Escribe `FREQ`, `VOL` y `CONTROL` |
+| `0x0043` | Audio | G5 | Usa el driver `audio.h` del G5: `audio_tono()`, `audio_volumen()` y `audio_silencio()` |
 | `0x0044` | Pantalla HUB75 | G4 | Espera `FRAME` y escribe los 4 096 píxeles |
 | `0x0045` | Flash SPI | G2 | — (el juego no la usa) |
 | `0x0047` | Mandos | G1 | Lee `JOY1_DATA`, `JOY2_DATA` y `STATUS` |
@@ -263,7 +263,7 @@ El juego no ve los periféricos: ve direcciones. El `chip_select` del SoC mira l
 | `tron.c` | El Tron: motos, giros, turbo, estelas, choques, rondas y su dibujo |
 | `controles.c` | Saca X, Y, botón y ataque del registro de cada mando y sabe si está conectado. Para la beta también arma la trama byte por byte |
 | `pantalla.c` | Dibuja la pelea (isla, plataformas, robot, caballero, daño y vidas). También tiene `rect()` y `texto()` con letras de 3 × 5, que usan el menú y el Tron |
-| `hardware.c` | Lee y escribe los registros de los periféricos: mandos, pantalla, sonido y botones |
+| `hardware.c` | Lee y escribe los registros de los periféricos: mandos, pantalla y botones. El sonido va por el driver del G5 (`Grupos/G5/audio/firmware/audio.h`), que `hardware.h` incluye |
 | `crt0.S`, `linker.ld` | Los del ejemplo del curso; al `linker.ld` le alineamos la pila |
 
 Para compilar, con el entorno del curso:
@@ -334,3 +334,4 @@ Usamos Claude (Anthropic) como asistente durante todo el proyecto: para proponer
 | 2026-12-06 | Juan Esteban Salazar Cabra | README con el Tron y el menú, diagramas de flujo 1, 2 y 4, y simulación del menú, el Tron y la pelea, con Claude | Hecho |
 | 2026-12-10 | Juan Diego Vega Ramírez | En el Tron, sacudir el mando (golpe de la IMU) también prende el turbo, con Claude | Hecho |
 | 2026-12-10 | Juan Esteban Salazar Cabra | README, diagrama 4 y simulación con el turbo por sacudida, con Claude | Hecho |
+| 2026-12-12 | Andrés Camilo Bermúdez Molina | El juego y las pruebas usan el driver de audio del G5 (`audio.h`) en vez de escribir los registros a mano, como pidió el informe. Simulación sin cambios en el sonido, con Claude | Hecho |

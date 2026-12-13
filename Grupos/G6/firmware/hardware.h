@@ -15,11 +15,9 @@
 #define GPIO_LEDS      0x04
 #define GPIO_BOTONES   0x08  // bits 3:0, 1 = oprimido
 
-// Sonido (G5, 0x0043): generador de tonos
-#define AUDIO_BASE     0x00430000
-#define AUDIO_FREQ     0x00  // f = FREQ * fs / 65536 (fs = 46 875 Hz con 27 MHz)
-#define AUDIO_VOL      0x04  // 0 a 127
-#define AUDIO_CONTROL  0x08  // bit 0: 1 = suena
+// Sonido (G5, 0x0043): usamos el driver del G5 (audio_tono, audio_volumen,
+// audio_silencio). f = FREQ * fs / 65536, con fs = 46 875 Hz a 27 MHz.
+#include "../../G5/audio/firmware/audio.h"
 
 // Pantalla RGB 64x64 (G4, 0x0044)
 #define PANTALLA_BASE  0x00440000

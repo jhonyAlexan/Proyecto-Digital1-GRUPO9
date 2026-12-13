@@ -95,13 +95,11 @@ static int vol_bajando = 0;
 
 static void tono(int freq) {
   if (freq) {
-    ESCRIBIR(AUDIO_BASE + AUDIO_VOL, 64);
-    ESCRIBIR(AUDIO_BASE + AUDIO_FREQ, freq);
-    ESCRIBIR(AUDIO_BASE + AUDIO_CONTROL, 1);
+    audio_tono(freq, 64);  // driver del G5 (llega por hardware.h)
     vol_bajando = 0;
   } else if (vol_bajando == 0) {  // si ya esta bajando, se deja seguir
     vol_bajando = 32;
-    ESCRIBIR(AUDIO_BASE + AUDIO_VOL, 32);
+    audio_volumen(32);
   }
 }
 
@@ -111,10 +109,10 @@ static void bajar_volumen(void) {
   vol_bajando >>= 1;
   if (vol_bajando < 16) {
     vol_bajando = 0;
-    ESCRIBIR(AUDIO_BASE + AUDIO_VOL, 0);
-    ESCRIBIR(AUDIO_BASE + AUDIO_CONTROL, 0);
+    audio_volumen(0);
+    audio_silencio();
   } else {
-    ESCRIBIR(AUDIO_BASE + AUDIO_VOL, vol_bajando);
+    audio_volumen(vol_bajando);
   }
 }
 
