@@ -134,3 +134,4 @@ Transferencia concurrente en cualquier estado: si `sample_valid = 1`, `prev_ax=a
 - En `ST_PULSO` y `ST_COOLDOWN` las muestras nuevas se ignoran para la decisión, aunque `prev_*` se siga actualizando. Eso actúa como antirrebote: un golpe físico produce un solo pulso.
 - El contador llega hasta el valor del parámetro inclusive, así que el pulso dura `PULSO_ALTO_CLK + 1` ciclos (≈ 150 ms).
 - `energia_out` se usa en `top.v` para guardar la energía máxima entre envíos UART.
+- Conexión con top.v, MMIO y simulación: `detector_golpe.v` recibe las muestras válidas ensambladas en `top.v`, entrega `energia_out` para el reporte de energía máxima y expone `golpe_out` hacia los LEDs, la salida física y la lectura registrada de `periferico_imu_mmio.v` (0x0044); el comportamiento de umbral, ancho de pulso, antirrebote durante cooldown y redisparo se verifica en `tb_sim_mando.v` (make sim_mando).
