@@ -13,7 +13,8 @@ Carpeta del equipo G1 dentro del proyecto **Consola de videojuegos sobre FPGA** 
 ```
 G1/
 ├── README.md         Este archivo: resumen, decisiones, estado y registro de avances
-└── mandos/
+├── UART/             Historial del equipo (Propuesta, V1 y V2): no se mueve
+└── mandos/           VERSIÓN FINAL del periférico
     ├── README.md     Documentación del periférico, en el orden del flujo de diseño
     ├── diagramas/    Figuras 1 a 17 y sus fuentes (fuentes/: .dot de Graphviz y scripts de Python)
     ├── rtl/          Verilog, testbench, Makefile, mutantes y configuración de GTKWave
@@ -23,7 +24,7 @@ G1/
     └── esp32/        Programas de las ESP32-C3 del mando y de la consola (ESP-NOW)
 ```
 
-La carpeta `mandos/` sigue la estructura `cores/<periferico>/` de la plantilla del curso (`template/`), para que la integración en el repositorio general sea directa. La carpeta `esp32/` es la única adición: esos programas corren fuera de la FPGA y no deben mezclarse con el firmware del procesador. Lo que ya está en `UART/` (Propuesta, V1 y V2) no se mueve: es el historial del equipo.
+La carpeta `mandos/` es la **versión final** del G1 y sigue la estructura `cores/<periferico>/` de la plantilla del curso (`template/`), para que la integración en el repositorio general sea directa. La carpeta `esp32/` es la única adición: esos programas corren fuera de la FPGA y no deben mezclarse con el firmware del procesador. Lo que ya está en `UART/` (Propuesta, V1 y V2) no se mueve: es el historial del equipo y ya no es la versión vigente.
 
 ## El periférico
 
@@ -69,22 +70,28 @@ La documentación del periférico sigue el **diseño descendente**: de lo más a
 
 ## Estado de la documentación
 
-Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho` cuando su contenido está completo en el README del periférico.
+Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho` cuando su contenido está completo en el [README del periférico](mandos/README.md). Está `En progreso` cuando el texto y las tablas están listos pero falta el diagrama.
 
-| # | Sección | UART V2 |
+| # | Sección | Mandos (versión final) |
 |---|---|---|
-| 1 | Marco teórico | Pendiente |
-| 2 | Fundamento | Pendiente|
-| 3.1 | Diagrama de caja negra | Hecho |
+| 1 | Marco teórico | Hecho |
+| 2 | Fundamento | Hecho (faltan los diagramas de tiempos de 2.3) |
+| 3.1 | Diagrama de caja negra | En progreso |
 | 3.2 | Características de la interfaz | Hecho |
-| 3.3 | Diagrama de bloques | Hecho |
-| 3.4 | Diagrama de flujo | Pendiente |
-| 3.5 | Clasificación del flujo | Pendiente |
-| 3.6 | Máquinas de estado, ASMD y tabla de transferencias | Pendiente |
+| 3.3 | Diagrama de bloques | En progreso |
+| 3.4 | Diagrama de flujo | En progreso |
+| 3.5 | Clasificación del flujo | En progreso |
+| 3.6 | Máquinas de estado, ASMD y tabla de transferencias | En progreso |
 | 4.1 | Organización de módulos e implementación Verilog | Hecho |
 | 5.1 | Testbench, estímulos y observación | Hecho |
 | 5.2 | Prueba con el procesador | Hecho |
 | 6 | Implementación | Pendiente |
+
+### Pendientes
+
+- **Diagramas.** El README de `mandos/` tiene 16 marcadores `[Diagrama pendiente]`: recorrido del dato, tiempos de 2.3 (byte, trama y relación con el reloj), caja negra, conexión al SoC, tiempos de `lw`, bloques, flujo, control y ruta de datos, las dos máquinas de estados, los tres ASMD y los tiempos de los casos 8 y 9.
+- **Implementación en placa (sección 6).** Síntesis y place & route para la GW1NR-9, prueba por cable con la ESP32-C3, medición del bit en la línea, carga de los programas `esp32c3_mando.ino` y `esp32c3_consola.ino`, prueba con los dos mandos e integración con el juego del G6.
+- **Pin de `uart_rx`.** Hoy es el 33 de la Tang Nano 9K, que también usa el G4. Se acuerda con el G4 y se cambia solo la línea `IO_LOC "uart_mandos" 33;` del `.cst`.
 
 ## Decisiones del equipo
 
@@ -98,8 +105,12 @@ Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho
 | Pin de la UART | Hoy el 33 de la Tang Nano 9K, porque el G3 usa del 25 al 29 y el G5 el 28. Se cambia en una línea del `.cst`. |
 | Clasificación del flujo | Separación en ruta de datos y unidad de control, con una máquina por módulo. |
 
+## Registro de avances
 
+| Fecha | Avance |
+|---|---|
+| 2026-12-14 | Revisión del estado de la documentación. En `mandos/rtl`: `make` da PASA (299 724 comprobaciones, 0 fallas), `make soc` da `TODO OK (6 pruebas)` y `make mutantes` detecta las 5 fallas inyectadas. Esta tabla de estado se igualó con la del README de `mandos/`. |
 
 ## Uso de herramientas de IA
 
-El equipo usa asistentes de IA (Claude) como apoyo para redactar,proponer código para no tener interferencias con los demas equipos.
+El equipo usa asistentes de IA (Claude) como apoyo para redactar y proponer código, de modo que no haya interferencias con los demás equipos.
