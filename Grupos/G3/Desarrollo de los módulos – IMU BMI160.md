@@ -397,6 +397,35 @@ Funcionamiento:
 El módulo no tiene registros de escritura. Mientras no haya una lectura,
 `rdata` conserva el último valor leído.
 
+Decodificador: `cs = (mem_addr[31:16] == 16'h0044)`.
+ 
+```mermaid
+flowchart LR
+  A["mem_addr[31:16]"] --> D{"== 0x0044 ?"}
+  D -- "sí" --> CS["cs = 1"]
+  B["mem_addr[5:2]"] --> AD["addr[3:0]"]
+  R["mem_rstrb"] --> RD["rd"]
+  CS --> P["periferico_imu_mmio"]
+  AD --> P
+  RD --> P
+  P --> RDATA["rdata[31:0]<br/>bit 0 = golpe"]
+  RDATA --> MUX["mux de lectura del SoC"]
+```
+ 
+Tiempos del handshake de lectura:
+ 
+```mermaid
+sequenceDiagram
+  participant CPU as femtoRV32
+  participant P as periferico_imu_mmio
+  Note over CPU,P: Ciclo N
+  CPU->>P: cs=1, rd=1, addr=0
+  Note over CPU,P: Ciclo N+1
+  P-->>CPU: rdata = {31'd0, golpe_detectado}
+```
+ 
+`golpe_out` dura 150 ms (4 050 000 ciclos), por lo que el sondeo no pierde el evento.
+
 **Conexión con el bus**
 - `cs` es el selector de la región de memoria del periférico. Se genera en el
   decodificador de direcciones del SoC (por ejemplo, `mem_addr[31:16] == 16'h0044`).
