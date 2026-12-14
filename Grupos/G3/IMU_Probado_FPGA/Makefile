@@ -19,7 +19,7 @@ prog: top.fs
 	openFPGALoader -b $(BOARD) top.fs
 
 sim: tb_imu.v spi_master.v
-	iverilog -o sim_spi.vvp spi_master.v tb_imu.v
+	iverilog -g2012 -o sim_spi.vvp spi_master.v tb_imu.v
 	vvp sim_spi.vvp
 
 sim_mando: tb_sim_mando.v detector_golpe.v
@@ -31,4 +31,4 @@ sim_tabla: tb_spi_master_tabla.v spi_master.v
 	vvp sim_tabla.vvp
 
 clean:
-	rm -f top.json top_pnr.json top.fs *.vvp *.vcd
+	rm -f top.json top_pnr.json top_pnr.json top.fs *.vvp *.vcd
