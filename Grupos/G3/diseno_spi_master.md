@@ -135,7 +135,8 @@ gantt
     section done
     done = 1 (1 ciclo)           :crit, 448, 449
 ```
- 
+>Observación de Integración: Cada trama de 16 bits (448 ciclos de clk a 27 MHz) controlada por spi_master es invocada por la FSM de top.v para configurar el BMI160 y leer los 12 bytes de datos; la exposición del resultado hacia el bus en la región 0x0044 se detalla en Desarrollo de los módulos – IMU BMI160.md, y las filas T0–T6 se comprueban en tb_spi_master_tabla.v (make sim_tabla).
+
 ## 6. Periférico MMIO (`periferico_imu_mmio.v`)
  
 El IMU corre solo; el procesador solo consulta el estado. Por eso **no hay START/BUSY/DONE** visibles.
