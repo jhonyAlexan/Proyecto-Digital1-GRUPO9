@@ -6,6 +6,7 @@
 - [detector_golpe.v](#detector_golpev)
 - [periferico_imu_mmio.v](#periferico_imu_mmiov)
 
+Nota aclaratoria: Este documento integra el funcionamiento general de top.v, spi_master.v, detector_golpe.v y periferico_imu_mmio.v (región 0x0044). El análisis detallado de control/datapath, tablas de transferencias (T0–T6) y tiempos de cada bloque se desarrolla de forma complementaria en diseno_spi_master.md y diseno_detector_golpe.md, y se contrasta con los testbenches tb_spi_master_tabla.v y tb_sim_mando.v.
 ---
 
 ## top.v
