@@ -152,18 +152,18 @@ El IMU corre solo; el procesador solo consulta el estado. Por eso **no hay START
 | `golpe_pin` | S | 1 | Salida directa de golpe |
 | `leds[5:0]` | S | 6 | LEDs testigo |
  
-Mapa de registros (región tentativa `0x0046`, sujeta al acuerdo con G5 y G6):
+Mapa de registros (región tentativa `0x0044` ó `0x0046`, sujeta al acuerdo con G5 y G6):
  
 | Dirección | `addr` | Acceso | Contenido |
 |---|---|---|---|
-| `0x0046_0000` | `4'h0` | R | bit 0 = `golpe_detectado`; bits 31..1 = 0 |
+| `0x0044_0000` | `4'h0` | R | bit 0 = `golpe_detectado`; bits 31..1 = 0 |
 | resto | otros | R | `32'd0` |
  
-Decodificador: `cs = (mem_addr[31:16] == 16'h0046)`.
+Decodificador: `cs = (mem_addr[31:16] == 16'h0044)`.
  
 ```mermaid
 flowchart LR
-  A["mem_addr[31:16]"] --> D{"== 0x0046 ?"}
+  A["mem_addr[31:16]"] --> D{"== 0x0044 ?"}
   D -- "sí" --> CS["cs = 1"]
   B["mem_addr[5:2]"] --> AD["addr[3:0]"]
   R["mem_rstrb"] --> RD["rd"]
@@ -187,6 +187,3 @@ sequenceDiagram
 ```
  
 `golpe_out` dura 150 ms (4 050 000 ciclos), por lo que el sondeo no pierde el evento.
- 
-Alternativa pendiente de acuerdo con G1, G5 y G6: enviar el bit de golpe dentro de la trama del mando hacia `JOY*_DATA[17]`, sin región propia.
- 
