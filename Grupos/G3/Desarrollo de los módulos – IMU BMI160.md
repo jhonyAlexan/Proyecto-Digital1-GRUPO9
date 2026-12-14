@@ -86,7 +86,7 @@ flowchart TD
 ```
 
 ### Observaciones
-- El módulo garantiza los tiempos de arranque exigidos por la hoja de datos del BMI160 antes de iniciar el muestreo. Tras una espera inicial de 50 ms, que equivalen a 1.350.000 ciclos, envía una lectura DUMMY (0xFF00) para despertar la interfaz SPI del sensor, seguida del encendido del acelerómetro (0x7E11, espera 10 ms) y del giroscopio (0x7E11, espera de 90 ms).
+- El módulo garantiza los tiempos de arranque exigidos por la hoja de datos del BMI160 antes de iniciar el muestreo. Tras una espera inicial de 50 ms, que equivalen a 1.350.000 ciclos, envía una lectura DUMMY (0xFF00) para despertar la interfaz SPI del sensor, seguida del encendido del acelerómetro (0x7E11, espera 10 ms) y del giroscopio (0x7E15, espera de 90 ms).
 - El sensor BMI160 entrega los datos de cada eje en dos registros consecutivos empezando por el byte menos significativo. Al desplazarse dentro de `imu_shift[95:0]`, el módulo invierte los pares de bytes para reconstruir correctamente las palabras de 16 bits con signo (`gx` a `az`).
 - Aunque `S_LOOP_WAIT` introduce un retardo fijo de 10 ms entre ciclos, el periodo total de muestre incluye además el tiempo de las 12 transacciones SPI y la transmisión de los 17 caracteres por UART a ~1,47 ms, resultando en una frecuencia real de actualización cercana a los 85,7 Hz. 
  
