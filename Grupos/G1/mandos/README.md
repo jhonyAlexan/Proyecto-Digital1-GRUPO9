@@ -1,6 +1,6 @@
 # Periférico: Mandos (comunicación inalámbrica y UART)
 
-Cada jugador tiene un mando inalámbrico. El mando arma una trama de 8 bytes con el joystick, el botón y el golpe, y la envía por radio a la consola. Allí una ESP32 la reenvía por una línea UART a la FPGA, y el periférico `peripheral_mandos` la recibe, la valida y deja la última muestra de cada jugador en registros que el procesador femtoRV32 lee en la región `0x0047`.
+Cada jugador tiene un mando inalámbrico. El mando arma una trama de 8 bytes con el joystick, el botón y el golpe, y la envía por bluethooth a la consola. Allí una ESP32 la reenvía por una línea UART a la FPGA, y el periférico `peripheral_mandos` la recibe, la valida y deja la última muestra de cada jugador en registros que el procesador femtoRV32 lee en la región `0x0047`.
 
 > **[Diagrama pendiente]** Recorrido de un dato: mando (ESP32-C3) → ESP-NOW → ESP32 de la consola → UART → `peripheral_mandos` → femtoRV32.
 
