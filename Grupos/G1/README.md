@@ -85,13 +85,14 @@ Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho
 | 4.1 | Organización de módulos e implementación Verilog | Hecho |
 | 5.1 | Testbench, estímulos y observación | Hecho |
 | 5.2 | Prueba con el procesador | Hecho |
-| 6 | Implementación | Pendiente |
+| 6 | Implementación | En progreso (integrada en la consola y probada en placa; faltan calibración y mediciones) |
 
 ### Pendientes
 
 - **Diagramas.** El README de `mandos/` tiene 16 marcadores `[Diagrama pendiente]`: recorrido del dato, tiempos de 2.3 (byte, trama y relación con el reloj), caja negra, conexión al SoC, tiempos de `lw`, bloques, flujo, control y ruta de datos, las dos máquinas de estados, los tres ASMD y los tiempos de los casos 8 y 9.
-- **Implementación en placa (sección 6).** Síntesis y place & route para la GW1NR-9, prueba por cable con la ESP32-C3, medición del bit en la línea, carga de los programas `esp32c3_mando.ino` y `esp32c3_consola.ino`, prueba con los dos mandos e integración con el juego del G6.
-- **Pin de `uart_rx`.** Hoy es el 33 de la Tang Nano 9K, que también usa el G4. Se acuerda con el G4 y se cambia solo la línea `IO_LOC "uart_mandos" 33;` del `.cst`.
+- **Calibración de los joysticks.** Se reportó que requieren calibración por desvío. El juego es robusto ante ese desvío, pero conviene corregirlo en el mando antes de la entrega.
+- **Documentar la prueba en placa (sección 6).** La prueba se hizo; falta registrar los valores de `STATUS`, `JOY1` y `JOY2`, la versión cargada en la consola, si se usaron los dos mandos, y las mediciones: ancho del bit en la línea con analizador lógico y tramas por segundo.
+- **Pin de `uart_rx`.** En la consola ya es el 28 (`IO_LOC "uart_mandos" 28;`). Falta confirmar que ningún otro grupo lo use en la misma placa: el G5 lo usa en la FPGA de su mando y el G3 en su proyecto, pero esas son placas distintas de la consola.
 
 ## Decisiones del equipo
 
@@ -102,7 +103,7 @@ Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho
 | Enlace inalámbrico | ESP-NOW por difusión con tres ESP32-C3: dos mandos y la consola. Bluetooth clásico no sirve: la C3 no lo tiene y `BluetoothSerial` conecta un solo mando. |
 | RTL | El receptor `uart_8n1` y el `desempaquetador` de Cesar Jaramillo, adaptados a la trama de 8 bytes, más el adaptador `peripheral_mandos`. |
 | Reloj | 27 MHz, el oscilador de la Tang Nano 9K, en todo el diseño. Es el único reloj que se usa; entra como `CLK_HZ` = 27 000 000 para que `CPB` y el plazo se calculen solos. |
-| Pin de la UART | Hoy el 33 de la Tang Nano 9K, porque el G3 usa del 25 al 29 y el G5 el 28. Se cambia en una línea del `.cst`. |
+| Pin de la UART | Pin 28 de la Tang Nano 9K en `projecto/consola`. El 33 quedó para la pantalla HUB75 (señal B1). |
 | Clasificación del flujo | Separación en ruta de datos y unidad de control, con una máquina por módulo. |
 
 ## Registro de avances
@@ -110,6 +111,8 @@ Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho
 | Fecha | Avance |
 |---|---|
 | 2026-12-14 | Revisión del estado de la documentación. En `mandos/rtl`: `make` da PASA (299 724 comprobaciones, 0 fallas), `make soc` da `TODO OK (6 pruebas)` y `make mutantes` detecta las 5 fallas inyectadas. Esta tabla de estado se igualó con la del README de `mandos/`. |
+| 2026-12-09 | Prueba de entradas en la consola hasta jugar, siguiendo el README de `projecto/consola` (Cesar Augusto Jaramillo). Resultado correcto. Los joysticks necesitan calibración; el juego tolera el desvío. Reportado el 2026-12-14. |
+| 2026-12-14 | Confirmado que el periférico ya está integrado en `projecto/consola`: `SOC.v` con `cs[7]` y `peripheral_mandos`, pin 28 en `tangnano9k.cst`, `make sim-consola` con el modelo de la ESP32 y el juego del G6. El `SOC.v` de la consola es el que se usa; el de `mandos/rtl/soc/` es una versión reducida para pruebas del periférico. |
 
 ## Uso de herramientas de IA
 
