@@ -278,7 +278,7 @@ flowchart TD
     C4 --> Inicio
 ```
 
-## Clasificación control / datapath
+### Clasificación control / datapath
 
 | Elemento | Clase | Función |
 |---|---|---|
@@ -388,7 +388,7 @@ stateDiagram-v2
   ST_COOLDOWN --> ST_COOLDOWN : cool_end = 0 / inc_timer (T5)
   ST_COOLDOWN --> ST_LISTO : cool_end = 1 (T6)
 ```
-## Tabla de transferencias
+### Tabla de transferencias
 
 Transferencia concurrente en cualquier estado: si `sample_valid = 1`, `prev_ax=ax, prev_ay=ay, prev_az=az` (`load_prev`). Lo que no aparece mantiene su valor.
 
