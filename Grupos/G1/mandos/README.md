@@ -124,7 +124,7 @@ La ESP32 y el banco de la FPGA trabajan a 3,3 V, así que no hace falta adaptar 
 
 ### 2.3 Diagrama de tiempos
 
-> **Estado:** Valores y descripción listos; faltan los diagramas.
+> **Estado:** Valores, descripción y diagramas 2.3.1 y 2.3.2 listos; falta el 2.3.3.
 
 Parámetros: `CLK_HZ` = 27 MHz, 115 200 baudios, `CPB` = 234, `HALF` = 117, plazo = 27 000 ciclos.
 
@@ -156,13 +156,17 @@ En los bytes 5 y 6 solo cuenta el bit 0; los otros siete bits entran al checksum
 
 #### 2.3.1 Un byte en la línea
 
-> **[Diagrama pendiente]** Diagrama de tiempos de un byte 8N1 en la línea (`uart_rx`, `rx_in`, `r_sh`, `rx_valid`).
+![Diagrama de tiempos de un byte 8N1 en la línea: uart_rx, rx_in, r_sh y rx_valid](documentacion/2.3.1_Byte_Enviado_DT.png)
+
+*Diagrama de tiempos de un byte 8N1 en la línea (`uart_rx`, `rx_in`, `r_sh`, `rx_valid`).*
 
 El byte `0x11` (la secuencia del caso 2) ocupa 10 bits en la línea: inicio en 0, `b0`…`b7` = `1 0 0 0 1 0 0 0` (LSB primero) y parada en 1. `rx_in` va 2 ciclos detrás de `uart_rx` por el sincronizador. `r_sh` se llena por la izquierda (`80, 40, 20, 10, 88, 44, 22, 11`) y, con la parada en 1, sale `rx_valid` durante un ciclo con `rx_data` = `0x11`.
 
 #### 2.3.2 Trama completa
 
-> **[Diagrama pendiente]** Diagrama de tiempos de la trama completa del caso 2 (`rx_valid`, `rx_data`, estado del desempaquetador, `xor_l`, `JOY1_DATA`, `STATUS`).
+![Diagrama de tiempos de la trama completa del caso 2](documentacion/2.3.2_Trama_Completa_DT.png)
+
+*Diagrama de tiempos de la trama completa del caso 2 (`rx_valid`, `rx_data`, estado del desempaquetador, `xor_l`, `JOY1_DATA`, `STATUS`).*
 
 Cada `rx_valid` entrega un byte. Después de `0xAA` el desempaquetador pasa a `S_VAL` y `xor_l` acumula los bytes 1 a 6: `01 → 10 → 8C → BE → BF → BF`. Con el byte 7 en `S_CHK` llega `BF`, igual a `xor_l`, así que se publica J1: `JOY1_DATA` = `0x1101329C` y, un ciclo después, `STATUS` = 1.
 
@@ -276,7 +280,9 @@ El SoC elige el periférico por región: `chip_select.v` ya decodifica `0x0047` 
 
 > **[Diagrama pendiente]** Conexión al SoC: bus del femtoRV32, `chip_select.v`, `cs[7]`, el periférico y el multiplexor de lectura.
 
-> **[Diagrama pendiente]** Diagrama de tiempos de `lw x2, 0(x1)` con `x1` = `0x0047_0000` (sale de `tb_soc_mandos.vcd`).
+![Diagrama de tiempos de la lectura lw x2, 0(x1) con x1 = 0x0047_0000](documentacion/2.3.2_Lectura_DT.png)
+
+*Diagrama de tiempos de `lw x2, 0(x1)` con `x1` = `0x0047_0000` (sale de `tb_soc_mandos.vcd`).*
 
 Cada lectura dura un ciclo. En el estado EXECUTE el procesador pone la dirección y `rd` = 1; `cs[7]` sube y en el primer flanco el periférico carga `d_out` con `JOY1_DATA`. En WAIT_ALU_OR_MEM el femtoRV32 mantiene `mem_addr`, así que el decodificador sigue eligiendo `chip7_dout` y `mem_rdata` ya trae `0x0701329C`; en el segundo flanco el valor se guarda en `x2`. Por eso no hace falta `mem_rbusy`.
 
