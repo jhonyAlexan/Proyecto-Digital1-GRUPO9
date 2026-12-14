@@ -278,6 +278,24 @@ flowchart TD
     C4 --> Inicio
 ```
 
+## Clasificación control / datapath
+
+| Elemento | Clase | Función |
+|---|---|---|
+| `st` (2 bits) | Control | Estado: `ST_LISTO`, `ST_PULSO`, `ST_COOLDOWN` |
+| `golpe_out` | Control | Salida registrada del controlador |
+| `sample_valid` | Entrada de control | Pulso de muestra nueva |
+| Valor absoluto de `gx`, `gy`, `gz` (3 × 16 b) | Datapath | Complemento a 2 si el bit de signo es 1 |
+| `prev_ax`, `prev_ay`, `prev_az` (3 × 16 b) | Datapath | Muestra anterior del acelerómetro |
+| Restadores `ax - prev_ax`, etc. (3 × 17 b) | Datapath | Cambio de aceleración |
+| Valor absoluto de las 3 diferencias (3 × 17 b) | Datapath | Magnitud del cambio |
+| Sumador de 6 términos | Datapath | `energia_mov` (19 b) |
+| Comparador `energia_mov > UMBRAL_GOLPE` | Datapath | Condición `over_threshold` |
+| `timer` (24 b) + incrementador | Datapath | Cuenta ciclos de pulso y de enfriamiento |
+| Comparadores `timer == PULSO_ALTO_CLK` y `timer == COOLDOWN_CLK` | Datapath | Condiciones `pulse_end` y `cool_end` |
+
+Órdenes control → datapath: `load_prev` (`sample_valid`), `clear_timer`, `inc_timer`.
+Condiciones datapath → control: `over_threshold`, `pulse_end`, `cool_end`.
 
 ### Datapath
 
@@ -351,6 +369,13 @@ flowchart LR
   CTRL -- "clear_timer, inc_timer" --> TMR
   CTRL --> GOUT[/"golpe_out"/]
 ```
+
+Notas del datapath:
+
+- **Anchos:** el máximo teórico es 3 · 32 768 + 3 · 65 535 = 294 909, que cabe en 19 bits (máximo 524 287). No hay desbordamiento.
+- **`prev_*` se actualiza con `sample_valid` en cualquier estado.** La energía de la muestra actual usa el `prev` anterior al flanco, porque la carga es no bloqueante. Por eso la resta mide el cambio entre dos muestras consecutivas.
+- **Primera muestra tras el reset:** `prev_* = 0`, así que la diferencia es la aceleración absoluta (≈ 16 384 por 1 g). Queda por debajo del umbral (65 000) en reposo, por lo que no genera un golpe falso.
+
 ### FSM
 
 ```mermaid
@@ -363,6 +388,19 @@ stateDiagram-v2
   ST_COOLDOWN --> ST_COOLDOWN : cool_end = 0 / inc_timer (T5)
   ST_COOLDOWN --> ST_LISTO : cool_end = 1 (T6)
 ```
+## Tabla de transferencias
+
+Transferencia concurrente en cualquier estado: si `sample_valid = 1`, `prev_ax=ax, prev_ay=ay, prev_az=az` (`load_prev`). Lo que no aparece mantiene su valor.
+
+| ID | Estado y condición | Transferencias en el flanco | Próximo estado |
+|---|---|---|---|
+| T0 | `rst_n = 0` | `prev_*=0, golpe_out=0, timer=0` | ST_LISTO |
+| T1 | ST_LISTO, `!(sample_valid ∧ over_threshold)` | `golpe_out=0` | ST_LISTO |
+| T2 | ST_LISTO, `sample_valid ∧ over_threshold` | `golpe_out=1, timer=0` | ST_PULSO |
+| T3 | ST_PULSO, `timer != PULSO_ALTO_CLK` | `golpe_out=1, timer=timer+1` | ST_PULSO |
+| T4 | ST_PULSO, `timer == PULSO_ALTO_CLK` | `golpe_out=0, timer=0` | ST_COOLDOWN |
+| T5 | ST_COOLDOWN, `timer != COOLDOWN_CLK` | `golpe_out=0, timer=timer+1` | ST_COOLDOWN |
+| T6 | ST_COOLDOWN, `timer == COOLDOWN_CLK` | `golpe_out=0` | ST_LISTO |
 
 ### Observaciones
 - Al calcular la energía mediante la diferencia absoluta respecto a la muestra anterior para el acelerómetro, se elimina automáticamente el componente constante de la gravedad sin importar la orientación física del sensor, evitando falsos positivos en reposo.
@@ -470,5 +508,6 @@ flowchart TD
 ```
 
 ### Observaciones
-- El procesador FemtoRV no requiere gestionar los tiempos de inicialización SPI ni el muestreo continuo de la IMU; el hardware opera de forma autónoma y expone únicamente el estado procesado.
-- Dado que la señal `golpe_out` permanece activa durante 150 ms, el software en RISC-V dispone de una ventana temporal amplia para leer el registro `0x0` sin riesgo de perder eventos entre iteraciones del bucle principal.
+- Operación autónoma y antirrebote: El hardware inicializa el BMI160 y muestrea de forma autónoma sin sobrecargar al procesador RISC-V; en ST_PULSO y ST_COOLDOWN las muestras nuevas se ignoran para decidir nuevos disparos (aunque prev_* sigue actualizándose con sample_valid), actuando como antirrebote para evitar pulsos múltiples ante un mismo impacto.
+- Temporización del pulso y margen de lectura: Como el contador llega hasta PULSO_ALTO_CLK inclusive, golpe_out permanece en alto PULSO_ALTO_CLK + 1 ciclos (≈ 150 ms), dando margen suficiente para leer el estado registrado en el offset 0x0 del periférico sin perder el evento en el bucle principal.
+- Integración con top.v, MMIO y simulación: detector_golpe.v recibe las muestras válidas ensambladas en top.v, entrega energia_out para registrar el máximo entre envíos UART y expone golpe_out hacia los LEDs, la salida física y periferico_imu_mmio.v (que responde en el offset 0x0 cuando cs && rd, según la región asignada en el SoC); su comportamiento de umbral, pulso, cooldown y redisparo se comprueba en tb_sim_mando.v (make sim_mando).
