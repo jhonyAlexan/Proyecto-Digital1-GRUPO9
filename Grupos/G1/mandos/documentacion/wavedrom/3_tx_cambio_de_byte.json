@@ -1,0 +1,97 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p......."
+  },
+  {
+   "name": "ciclo",
+   "wave": "========",
+   "data": [
+    "n",
+    "n+1",
+    "n+2",
+    "n+3",
+    "n+4",
+    "n+5",
+    "n+6",
+    "n+7"
+   ]
+  },
+  {
+   "name": "tx_busy (ocupado)",
+   "wave": "1.0.1...",
+   "node": "..a....."
+  },
+  {
+   "name": "estado empaquetador",
+   "wave": "=..==...",
+   "data": [
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W"
+   ],
+   "node": "...b...."
+  },
+  {
+   "name": "idx (n° de byte)",
+   "wave": "=..=....",
+   "data": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "tx_start (pedido)",
+   "wave": "0...10..",
+   "node": "....c..."
+  },
+  {
+   "name": "tx_data",
+   "wave": "=...=...",
+   "data": [
+    "AA",
+    "01"
+   ]
+  },
+  {
+   "name": "t_state",
+   "wave": "=.=..=..",
+   "data": [
+    "T_STOP",
+    "T_IDLE",
+    "T_START"
+   ]
+  },
+  {
+   "name": "t_cnt",
+   "wave": "===...==",
+   "data": [
+    "232",
+    "233",
+    "0",
+    "1",
+    "2"
+   ]
+  },
+  {
+   "name": "tx (cable)",
+   "wave": "1....0..",
+   "node": ".....d.."
+  }
+ ],
+ "edge": [
+  "a~>b",
+  "b~>c",
+  "c~>d"
+ ],
+ "head": {
+  "text": "Transmisor: paso de un byte al siguiente, ciclo a ciclo"
+ },
+ "foot": {
+  "text": "n = ciclo 2344 de la simulación.  tx_busy baja → S_ADDR → tx_start → bit de inicio del byte 01"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

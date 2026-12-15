@@ -1,0 +1,71 @@
+{
+ "signal": [
+  {
+   "name": "tx_start (pedido)",
+   "wave": "010.........."
+  },
+  {
+   "name": "tx_data",
+   "wave": "x=...........",
+   "data": [
+    "0x11"
+   ]
+  },
+  {
+   "name": "tx_busy (ocupado)",
+   "wave": "01..........0"
+  },
+  {
+   "name": "t_state",
+   "wave": "=.==.......==",
+   "data": [
+    "T_IDLE",
+    "T_START",
+    "T_DATA",
+    "T_STOP",
+    "T_IDLE"
+   ]
+  },
+  {
+   "name": "tx (cable)",
+   "wave": "1.010..10..1."
+  },
+  {
+   "name": "bit",
+   "wave": "x.==========x",
+   "data": [
+    "inicio",
+    "b0=1",
+    "b1=0",
+    "b2=0",
+    "b3=0",
+    "b4=1",
+    "b5=0",
+    "b6=0",
+    "b7=0",
+    "stop"
+   ]
+  },
+  {
+   "name": "",
+   "node": "...bc........"
+  },
+  {
+   "name": "",
+   "node": "..d.........e"
+  }
+ ],
+ "edge": [
+  "b<->c 234 ciclos",
+  "d<->e 10 bits = 2340 ciclos (86,7 µs)"
+ ],
+ "head": {
+  "text": "Transmisor UART: un byte (0x11)"
+ },
+ "foot": {
+  "text": "27 MHz, 115200 baudios, 8N1. 1 bit = 234 ciclos = 8,68 µs. Primero el bit de menos peso. tx_start dura 1 ciclo (dibujado más ancho)."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "signal": [
+  {
+   "name": "estado empaquetador",
+   "wave": "=.==..==..==..==..==..==..==..==..=.|==.",
+   "data": [
+    "S_SCAN",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_ADDR",
+    "S_ADDR_W",
+    "S_SCAN (espera)",
+    "S_ADDR",
+    "S_ADDR_W"
+   ]
+  },
+  {
+   "name": "idx (n° de byte)",
+   "wave": "=.....=...=...=...=...=...=...=...=.|...",
+   "data": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "0"
+   ]
+  },
+  {
+   "name": "tx_start (pedido)",
+   "wave": "0..10..10..10..10..10..10..10..10...|.10"
+  },
+  {
+   "name": "tx_busy (ocupado)",
+   "wave": "0..1..01..01..01..01..01..01..01..0.|.1."
+  },
+  {
+   "name": "tx_data",
+   "wave": "x..=...=...=...=...=...=...=...=....|.=.",
+   "data": [
+    "AA (inicio)",
+    "01 (jugador)",
+    "11 (n° envío)",
+    "9C (X)",
+    "32 (Y)",
+    "01 (escudo)",
+    "00 (golpe)",
+    "BF (checksum)",
+    "AA (inicio)"
+   ]
+  },
+  {
+   "name": "tx (cable)",
+   "wave": "1..=..1=..1=..1=..1=..1=..1=..1=..1.|.=.",
+   "data": [
+    "byte AA",
+    "byte 01",
+    "byte 11",
+    "byte 9C",
+    "byte 32",
+    "byte 01",
+    "byte 00",
+    "byte BF",
+    "byte AA"
+   ]
+  },
+  {
+   "name": "seq (n° de envío)",
+   "wave": "=.................................=.|...",
+   "data": [
+    "11",
+    "12"
+   ]
+  },
+  {
+   "name": "",
+   "node": "...a...b................................"
+  },
+  {
+   "name": "",
+   "node": "...c..............................d....."
+  },
+  {
+   "name": "",
+   "node": "...e..................................f."
+  }
+ ],
+ "edge": [
+  "a<->b 1 byte = 2343 ciclos (86,8 µs)",
+  "c<->d trama de 8 bytes ≈ 18 740 ciclos (694 µs)",
+  "e<->f 1 trama cada 900 000 ciclos (33,3 ms, 30 por segundo)"
+ ],
+ "head": {
+  "text": "Transmisor: trama completa del empaquetador (caso 2: AA 01 11 9C 32 01 00 BF)"
+ },
+ "foot": {
+  "text": "Entre un byte y el siguiente la línea queda en 1 solo 2 ciclos. El checksum BF es el XOR de los bytes 1 a 6."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

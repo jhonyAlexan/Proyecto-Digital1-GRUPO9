@@ -49,6 +49,22 @@ Versión anterior, del mando a la consola:
 
 ![Lectura lw del registro JOY1](2.3.2_Lectura_DT.png)
 
+**Transmisor (empaquetador + UART TX)**
+
+Lo mismo visto desde el lado que manda. Hecho en WaveDrom: el código de cada diagrama está en [wavedrom/](wavedrom/) y se puede pegar en https://wavedrom.com/editor.html.
+
+Un byte (0x11): `tx_start` pide, `tx_busy` sube y la UART pasa por T_START, T_DATA y T_STOP. Cada bit dura 234 ciclos.
+
+![Transmisor: un byte](DIAGRAMA%20DE%20TIEMPOS%20TRANSMISOR%20BYTE.png)
+
+Trama completa (caso 2): el empaquetador va S_SCAN → (S_ADDR → S_ADDR_W) × 8. Un byte cada 2343 ciclos (86,8 µs), la trama dura 694 µs y se repite cada 33,3 ms.
+
+![Transmisor: trama completa](DIAGRAMA%20DE%20TIEMPOS%20TRANSMISOR%20TRAMA.png)
+
+Paso de un byte al siguiente, ciclo a ciclo: baja `tx_busy`, el empaquetador va a S_ADDR, manda `tx_start` y un ciclo después sale el bit de inicio.
+
+![Transmisor: cambio de byte](DIAGRAMA%20DE%20TIEMPOS%20TRANSMISOR%20CAMBIO%20DE%20BYTE.png)
+
 **Muestreo a mitad de bit (2.3.3):** Pendiente.
 
 ## 4. Diagrama de flujo
