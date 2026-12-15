@@ -4,7 +4,7 @@
 SHELL := /bin/bash
 .ONESHELL:
 
-BOARD ?= tangprimer25k
+BOARD ?= tangnano9k
 PROG  ?= pixel
 ARGS  ?=
 
