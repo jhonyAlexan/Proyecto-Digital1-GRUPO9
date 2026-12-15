@@ -506,7 +506,7 @@ Las 14 señales del panel quedan en 14 posiciones seguidas del conector J5, en e
 Figura 16: Conector de 40 pines de la Tang Primer 25K (imagen de Sipeed). De aquí salen los pines del panel de la última columna: K2, L1, K4, L3, C2, F1, D1, J2, H4, H2, A1, J7, L8 y K10.
 
 Restricciones en la Tang Nano 9K:
-- Todos los pines del panel están en bancos de 3,3 V; el banco 3, de botones y LEDs, es de 1,8 V.
+- Todos los pines del panel están en bancos de 3,3 V. La primera versión de G4 usaba los pines 79–86, pero **esos pines no sirven**: son del banco 3, el mismo de los botones (3, 4) y los LEDs (10–16), y ese banco trabaja a 1,8 V. En una FPGA todos los pines de un banco comparten la misma alimentación (VCCIO), así que no se pueden declarar como LVCMOS33: el empaquetado falla y, aunque pasara, el panel recibiría niveles de 1,8 V en vez de 3,3 V. Por eso se pasaron a los pines de la consola.
 - Los pines 33–35 y 40–42 también llegan al conector de la pantalla LCD de la placa: ese conector debe quedar vacío.
 - Los pines 25–28 son del audio (G5) y de los mandos (G1) en la consola; 59–62 son de la Flash SPI (G2), 17–18 de la UART y 52 del reloj.
 - `OE` es activo en bajo, así que su resistencia interna va hacia arriba (`PULL_MODE=UP`): mientras la FPGA se configura, el panel queda apagado en lugar de encenderse con datos al azar.
