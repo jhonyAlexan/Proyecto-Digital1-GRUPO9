@@ -4,6 +4,8 @@
 //   0x0043 sonido G5 (FREQ, VOL, CONTROL)           0x0044 pantalla G4 (FRAME, pixeles)
 //   0x0047 mandos G5 (JOY1, JOY2, STATUS)
 // Se corre con correr.sh. Lo que hace la prueba esta en un escenario (.vh).
+// Cada escenario compara lo que salio con lo esperado (revisar) y al final se
+// escribe RESULTADO: PASA o RESULTADO: FALLA con el numero de comprobaciones.
 `timescale 1ns/1ps
 `ifndef HEX
 `define HEX "pruebas.hex"
@@ -52,6 +54,10 @@ module tb;
   reg [6:0] audio_vol = 0;
   reg audio_on = 0;
   reg [2:0] fb[0:4095];
+  // historial del sonido: tonos que se prendieron y si cada apagado tuvo la rampa
+  reg [15:0] tonos[0:15];
+  integer ntonos = 0, rampas_bien = 0, rampas_mal = 0;
+  reg [6:0] vol_1 = 0, vol_2 = 0, vol_3 = 0;   // los tres ultimos VOL escritos
   integer cuadros_enviados = 0, escrituras = 0;
   reg [31:0] frame = 0;
   reg [31:0] joy1 = 0, joy2 = 0, joy_estado = 0;
@@ -89,11 +95,20 @@ module tb;
           4'h4: begin
             if (audio_on) $display("SONIDO VOL=%0d (cuadro %0d)", wdata[6:0], cuadros_enviados);
             audio_vol <= wdata[6:0];
+            vol_3 = vol_2; vol_2 = vol_1; vol_1 = wdata[6:0];
           end
           4'h8: begin
             if (audio_on != wdata[0])
               $display("SONIDO %0s FREQ=%0d VOL=%0d (cuadro %0d)", wdata[0] ? "prende" : "apaga",
                        audio_freq, audio_vol, cuadros_enviados);
+            if (!audio_on && wdata[0]) begin
+              if (ntonos < 16) tonos[ntonos] = audio_freq;
+              ntonos = ntonos + 1;
+            end
+            if (audio_on && !wdata[0]) begin
+              if (vol_3 == 32 && vol_2 == 16 && vol_1 == 0) rampas_bien = rampas_bien + 1;
+              else rampas_mal = rampas_mal + 1;
+            end
             audio_on <= wdata[0];
           end
         endcase
@@ -123,6 +138,40 @@ module tb;
     end
   end
 
+  // ---- comprobaciones
+  integer comprobaciones = 0, fallas = 0;
+  task revisar(input cond, input [8*72-1:0] que);
+    begin
+      comprobaciones = comprobaciones + 1;
+      if (cond === 1'b1) $display("  OK     %0s", que);
+      else begin
+        fallas = fallas + 1;
+        $display("  FALLA  %0s", que);
+      end
+    end
+  endtask
+
+  function [2:0] pix(input integer x, input integer y);
+    pix = fb[(y << 6) + x];
+  endfunction
+
+  // cuantos pixeles de un color hay entre las filas y0 y y1
+  function integer contar(input [2:0] color, input integer y0, input integer y1);
+    integer i;
+    begin
+      contar = 0;
+      for (i = y0 << 6; i < (y1 + 1) << 6; i = i + 1) if (fb[i] == color) contar = contar + 1;
+    end
+  endfunction
+
+  function sono(input [15:0] f);   // se prendio el tono FREQ = f
+    integer i;
+    begin
+      sono = 0;
+      for (i = 0; i < 16 && i < ntonos; i = i + 1) if (tonos[i] == f) sono = 1;
+    end
+  endfunction
+
   task volcar(input [8*40-1:0] nombre);
     integer i, f;
     begin
@@ -142,12 +191,28 @@ module tb;
     end
   endtask
 
+  // espera hasta que el pixel (x, y) tenga ese color (maximo de cuadros por si nunca pasa)
+  task hasta_pix(input integer x, input integer y, input [2:0] color, input integer maximo);
+    integer n;
+    begin
+      n = 0;
+      while (pix(x, y) != color && n < maximo) begin
+        esperar_cuadros(1);
+        n = n + 1;
+      end
+    end
+  endtask
+
   integer ciclo_antes;
   initial begin
     repeat (10) @(posedge clk);
     resetn = 1;
 `include `ESCENARIO
     $display("cambios de LED %0d, escrituras de pixel %0d", cambios_led, escrituras);
+    if (fallas == 0 && comprobaciones > 0)
+      $display("RESULTADO: PASA (%0d comprobaciones)", comprobaciones);
+    else
+      $display("RESULTADO: FALLA (%0d de %0d comprobaciones)", fallas, comprobaciones);
     $finish;
   end
 endmodule
