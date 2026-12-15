@@ -16,7 +16,7 @@ G1/
 ├── UART/             Historial del equipo (Propuesta, V1 y V2): no se mueve
 └── mandos/           VERSIÓN FINAL del periférico
     ├── README.md     Documentación del periférico, en el orden del flujo de diseño
-    ├── documentacion/   Diagramas del README (por ahora los de tiempo 2.3.1, 2.3.2 y la lectura lw)
+    ├── documentacion/   Diagramas del README (tiempos 2.3.1 y 2.3.2, lectura lw y bloques de 3.3)
     ├── rtl/          Verilog, testbench, Makefile, mutantes y configuración de GTKWave
     │   ├── placas/tangnano9k/   módulo superior de prueba y pines
     │   └── soc/                 SOC.v con el periférico en 0x0047 y prueba con el procesador
@@ -89,7 +89,7 @@ Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho
 
 ### Pendientes
 
-- **Diagramas.** El README de `mandos/` tiene 13 marcadores `[Diagrama pendiente]`: recorrido del dato, muestreo a mitad de bit (2.3.3), caja negra, conexión al SoC, bloques, flujo, control y ruta de datos, las dos máquinas de estados, los tres ASMD y los tiempos de los casos 8 y 9. Ya están los diagramas de tiempo 2.3.1, 2.3.2 y el de la lectura `lw`.
+- **Diagramas.** El README de `mandos/` tiene 12 marcadores `[Diagrama pendiente]`: recorrido del dato, muestreo a mitad de bit (2.3.3), caja negra, conexión al SoC, flujo, control y ruta de datos, las dos máquinas de estados, los tres ASMD y los tiempos de los casos 8 y 9. Ya están los diagramas de tiempo 2.3.1, 2.3.2 y el de la lectura `lw`, y el de bloques de 3.3 (por revisar contra el RTL).
 - **Calibración de los joysticks.** Se reportó que requieren calibración por desvío. El juego es robusto ante ese desvío, pero conviene corregirlo en el mando antes de la entrega.
 - **Documentar la prueba en placa (sección 6).** La prueba se hizo; falta registrar los valores de `STATUS`, `JOY1` y `JOY2`, la versión cargada en la consola, si se usaron los dos mandos, y las mediciones: ancho del bit en la línea con analizador lógico y tramas por segundo.
 - **Pin de `uart_rx`.** En la consola ya es el 28 (`IO_LOC "uart_mandos" 28;`). Falta confirmar que ningún otro grupo lo use en la misma placa: el G5 lo usa en la FPGA de su mando y el G3 en su proyecto, pero esas son placas distintas de la consola.
@@ -114,6 +114,7 @@ Estados posibles: `Pendiente`, `En progreso`, `Hecho`. Una sección está `Hecho
 | 2026-12-09 | Prueba de entradas en la consola hasta jugar, siguiendo el README de `projecto/consola` (Cesar Augusto Jaramillo). Resultado correcto. Los joysticks necesitan calibración; el juego tolera el desvío. Reportado el 2026-12-14. |
 | 2026-12-14 | Confirmado que el periférico ya está integrado en `projecto/consola`: `SOC.v` con `cs[7]` y `peripheral_mandos`, pin 28 en `tangnano9k.cst`, `make sim-consola` con el modelo de la ESP32 y el juego del G6. El `SOC.v` de la consola es el que se usa; el de `mandos/rtl/soc/` es una versión reducida para pruebas del periférico. |
 | 2026-12-14 | Diagramas de tiempo 2.3.1 (byte), 2.3.2 (trama completa) y de la lectura `lw` agregados en `mandos/documentacion/` y enlazados en el README de `mandos/`. |
+| 2026-12-14 | Diagrama de bloques (`Dattapath.png`) agregado en `mandos/documentacion/` y enlazado en la sección 3.3; falta revisarlo contra el RTL. |
 
 ## Uso de herramientas de IA
 
