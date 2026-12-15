@@ -1,0 +1,58 @@
+// Pines del mando en la PCB v1 del G5 (la Tang Nano 9K va en su zócalo).
+// Revisados contra el cobre de la PCB: la posición 1 del zócalo es el pad cuadrado
+// marcado «pin 38», junto al USB-C de la Tang. Las posiciones 1 a 10 son los pines
+// 38, 37, 36, 39, 25, 26, 27, 28, 29 y 30, todos del banco 2, que trabaja a 3,3 V.
+// Reloj, S1, S2 y LEDs de la tarjeta: los mismos de la protoboard.
+
+// Reloj de 27 MHz
+IO_LOC "clk" 52;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// Botones de la Tang: S1 (reset) y S2 (golpe de prueba), 0 al presionar
+IO_LOC "btn_s1" 4;
+IO_PORT "btn_s1" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+IO_LOC "btn_s2" 3;
+IO_PORT "btn_s2" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+
+// LEDs de la tarjeta (activos en bajo)
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "led[3]" 14;
+IO_LOC "led[4]" 15;
+IO_LOC "led[5]" 16;
+IO_PORT "led[0]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[1]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[2]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[3]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[4]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+IO_PORT "led[5]" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
+
+// Botones A y B de la PCB (SW2 con J5 y SW3 con J6): cierran a GND, 0 al presionar.
+// PULL_MODE=UP: sueltos valen 1 sin resistencia externa.
+IO_LOC "btn_a" 38;
+IO_PORT "btn_a" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "btn_b" 37;
+IO_PORT "btn_b" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// LED de la tapa: pin 36 -> R3 -> ánodo de D3; el cátodo va a GND. 1 = encendido.
+IO_LOC "led_tapa" 36;
+IO_PORT "led_tapa" IO_TYPE=LVCMOS33 DRIVE=8;
+
+// SPI hacia el BMI160 (en la PCB: SCL, SDA, SAO y CS del módulo).
+// PULL_MODE=UP en MISO: sin el sensor se lee 0xFF, que no cuenta como golpe.
+IO_LOC "sclk" 25;
+IO_PORT "sclk" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "mosi" 26;
+IO_PORT "mosi" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "miso" 27;
+IO_PORT "miso" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "cs_n" 28;
+IO_PORT "cs_n" IO_TYPE=LVCMOS33 DRIVE=8;
+
+// UART con la ESP32-C3: el 29 sale hacia GPIO20 (RX) y el 30 entra desde GPIO21 (TX).
+// PULL_MODE=UP en la entrada: sin la C3, la línea queda en reposo (1).
+IO_LOC "uart_tx" 29;
+IO_PORT "uart_tx" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "uart_rx" 30;
+IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
