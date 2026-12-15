@@ -290,9 +290,11 @@ Cada lectura dura un ciclo. En el estado EXECUTE el procesador pone la direcció
 
 ### 3.3 Diagrama de bloques
 
-> **Estado:** Texto listo; falta el diagrama.
+> **Estado:** Diagrama agregado; falta revisarlo contra el RTL.
 
-> **[Diagrama pendiente]** Diagrama de bloques internos con los cinco bloques de la tabla.
+![Diagrama de bloques: del mando a los registros del periférico](documentacion/Dattapath.png)
+
+*Diagrama de bloques: el mando arma la trama y la envía; en la consola la UART la recibe, el desempaquetador la separa y los registros de cada jugador y STATUS la guardan.*
 
 | Bloque (módulo) | Qué hace | Entradas | Salidas |
 |---|---|---|---|
