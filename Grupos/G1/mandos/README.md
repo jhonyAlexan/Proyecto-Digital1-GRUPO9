@@ -572,6 +572,35 @@ Pruebas previstas en la placa:
 - Con los dos mandos, contar tramas por segundo con la secuencia y comprobar que no aparecen `UART_ERROR` ni `CHECKSUM_ERROR`.
 - Integrar en el SoC con el juego del G6, a 27 MHz, y anotar la versión del firmware usada.
 
+## 7. Tabla de direcciones
+
+El periférico de mandos ocupa la región `0x0047_xxxx` del SoC. El decodificador `chip_select.v` mira los 16 bits altos de la dirección (`CHIP7ADDR = 16'h0047`) y activa `cs[7]`, que en `SOC.v` es `cs_mandos`. Dentro del periférico, `perip_mandos.v` elige el registro con `addr[3:0]`. Los tres registros son de solo lectura: `wr` y `d_in` no se usan.
+
+| Dirección | Registro | Bits | Contenido | Acceso |
+|---|---|---|---|---|
+| `0x0047_0000` | `JOY1_DATA` | `[7:0]` | X del jugador 1 (con signo, −127…127) | Lectura |
+| | | `[15:8]` | Y del jugador 1 (con signo) | |
+| | | `[16]` | Escudo (shield, botón del joystick) | |
+| | | `[17]` | Golpe (punch) | |
+| | | `[23:18]` | 0 | |
+| | | `[31:24]` | N° de envío (seq) | |
+| `0x0047_0004` | `JOY2_DATA` | `[31:0]` | Igual que `JOY1_DATA`, para el jugador 2 | Lectura |
+| `0x0047_0008` | `STATUS` | `[0]` | `P1_VALID`: llegó una trama buena del jugador 1 | Lectura |
+| | | `[1]` | `P2_VALID`: llegó una trama buena del jugador 2 | |
+| | | `[2]` | `UART_ERROR`: llegó un byte dañado (stop en 0) | |
+| | | `[3]` | `CHECKSUM_ERROR`: el checksum no coincidió | |
+| | | `[31:4]` | 0 | |
+| Otra dirección `0x0047_xxxx` | — | `[31:0]` | Se lee 0 | Lectura |
+
+Las banderas de `STATUS` quedan en 1 hasta el reset. Ejemplo con el caso 2: `lw` en `0x0047_0000` devuelve `0x1101329C` (n° de envío 0x11, escudo 1, golpe 0, Y = 0x32, X = 0x9C) y `lw` en `0x0047_0008` devuelve `0x1` (`P1_VALID`).
+
+| Dónde se define | Archivo y línea |
+|---|---|
+| Región `0x0047` → `cs[7]` | `projecto/consola/rtl/chip_select.v`, líneas 31 y 51 |
+| `cs_mandos = cs[7]` | `projecto/consola/rtl/SOC.v`, línea 118 |
+| Selección por `addr[3:0]` (0x0, 0x4, 0x8) | `Grupos/G1/mandos/rtl/perip_mandos.v`, `case (addr[3:0])` |
+| Bits de `JOY1_DATA`, `JOY2_DATA` y `STATUS` | `Grupos/G1/mandos/rtl/perip_mandos.v`, `assign joy1_data`, `joy2_data` y `status` |
+
 ## Referencias
 
 [1] P. P. Chu, *FPGA Prototyping by Verilog Examples: Xilinx Spartan-3 Version*. Hoboken, NJ, EE. UU.: Wiley, 2008, cap. 8 (UART) y cap. 6 (FSMD y ASMD).
