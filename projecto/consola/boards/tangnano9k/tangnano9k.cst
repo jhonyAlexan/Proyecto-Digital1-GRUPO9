@@ -103,7 +103,9 @@ IO_PORT "hub75_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
 IO_LOC "hub75_lat" 56; // J5-21
 IO_PORT "hub75_lat" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
 IO_LOC "hub75_oe" 57;  // J5-22
-IO_PORT "hub75_oe" IO_TYPE=LVCMOS33 PULL_MODE=DOWN DRIVE=8;
+// OE es activo en bajo: con PULL_MODE=UP el panel queda apagado mientras se
+// configura la FPGA (igual que el .cst del G4, informe E8)
+IO_PORT "hub75_oe" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
 
 // Flash (G2): memoria SPI
 IO_LOC "spi_cs_n" 60;
