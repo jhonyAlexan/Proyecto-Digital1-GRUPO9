@@ -124,7 +124,7 @@ La ESP32 y el banco de la FPGA trabajan a 3,3 V, así que no hace falta adaptar 
 
 ### 2.3 Diagrama de tiempos
 
-> **Estado:** Valores, descripción y diagramas 2.3.1 y 2.3.2 listos; falta el 2.3.3.
+> **Estado:** Transmisión lista (3 diagramas). Recepción: 2.3.1 y 2.3.2 listos; falta el 2.3.3.
 
 Parámetros: `CLK_HZ` = 27 MHz, 115 200 baudios, `CPB` = 234, `HALF` = 117, plazo = 27 000 ciclos.
 
@@ -154,7 +154,33 @@ El checksum se calcula byte a byte: `01 ⊕ 11 = 10`, `10 ⊕ 9C = 8C`, `8C ⊕ 
 
 En los bytes 5 y 6 solo cuenta el bit 0; los otros siete bits entran al checksum pero no a los registros.
 
-#### 2.3.1 Un byte en la línea
+La trama recorre dos lados: el **transmisor** (en el mando: `empaquetador.v` arma los 8 bytes y la parte TX de `uart_8n1.v` los saca por el cable) y el **receptor** (en la consola: la parte RX de `uart_8n1.v` lee cada byte y `desempaquetador.v` revisa la trama). Los diagramas se separan igual.
+
+#### Transmisión (empaquetador + UART TX)
+
+Diagramas hechos en WaveDrom; el código de cada uno está en [documentacion/wavedrom/](documentacion/wavedrom/) y se puede pegar en https://wavedrom.com/editor.html. Los tiempos se comprobaron simulando `empaquetador.v` con `uart_8n1.v`.
+
+##### Un byte en el cable
+
+![Transmisor: un byte](documentacion/DIAGRAMA%20DE%20TIEMPOS%20TRANSMISOR%20BYTE.png)
+
+El empaquetador pone el byte en `tx_data` y da un pulso de un ciclo en `tx_start`. En ese mismo ciclo sube `tx_busy` (ocupado) y en el siguiente la UART baja el cable: bit de inicio. Después salen `b0`…`b7` (para `0x11`: `1 0 0 0 1 0 0 0`, LSB primero) y el stop en 1, cada uno de 234 ciclos (`T_START` → `T_DATA` → `T_STOP`). Al terminar el stop, `tx_busy` vuelve a 0.
+
+##### Trama completa
+
+![Transmisor: trama completa del caso 2](documentacion/DIAGRAMA%20DE%20TIEMPOS%20TRANSMISOR%20TRAMA.png)
+
+En `S_SCAN` el empaquetador espera el periodo y congela la muestra del mando. Luego repite 8 veces `S_ADDR` (pone el byte `idx` y pide `tx_start`) y `S_ADDR_W` (espera a que `tx_busy` baje). Sale un byte cada 2343 ciclos (86,8 µs), la trama dura unos 694 µs y se repite cada 900 000 ciclos (33,3 ms, 30 tramas por segundo). Al mandar el checksum, el n° de envío (`seq`) sube de `0x11` a `0x12`.
+
+##### Paso de un byte al siguiente (ciclo a ciclo)
+
+![Transmisor: cambio de byte ciclo a ciclo](documentacion/DIAGRAMA%20DE%20TIEMPOS%20TRANSMISOR%20CAMBIO%20DE%20BYTE.png)
+
+La UART termina el stop y baja `tx_busy`; el ciclo siguiente el empaquetador pasa a `S_ADDR` con `idx` + 1; el siguiente manda `tx_start` con el byte nuevo, y un ciclo después sale el bit de inicio. Entre un byte y otro la línea queda en 1 solo 2 ciclos.
+
+#### Recepción (UART RX + desempaquetador)
+
+##### 2.3.1 Un byte en la línea
 
 ![Diagrama de tiempos de un byte 8N1 en la línea: uart_rx, rx_in, r_sh y rx_valid](documentacion/2.3.1_Byte_Enviado_DT.png)
 
@@ -162,7 +188,7 @@ En los bytes 5 y 6 solo cuenta el bit 0; los otros siete bits entran al checksum
 
 El byte `0x11` (la secuencia del caso 2) ocupa 10 bits en la línea: inicio en 0, `b0`…`b7` = `1 0 0 0 1 0 0 0` (LSB primero) y parada en 1. `rx_in` va 2 ciclos detrás de `uart_rx` por el sincronizador. `r_sh` se llena por la izquierda (`80, 40, 20, 10, 88, 44, 22, 11`) y, con la parada en 1, sale `rx_valid` durante un ciclo con `rx_data` = `0x11`.
 
-#### 2.3.2 Trama completa
+##### 2.3.2 Trama completa
 
 ![Diagrama de tiempos de la trama completa del caso 2](documentacion/2.3.2_Trama_Completa_DT.png)
 
@@ -170,7 +196,7 @@ El byte `0x11` (la secuencia del caso 2) ocupa 10 bits en la línea: inicio en 0
 
 Cada `rx_valid` entrega un byte. Después de `0xAA` el desempaquetador pasa a `S_VAL` y `xor_l` acumula los bytes 1 a 6: `01 → 10 → 8C → BE → BF → BF`. Con el byte 7 en `S_CHK` llega `BF`, igual a `xor_l`, así que se publica J1: `JOY1_DATA` = `0x1101329C` y, un ciclo después, `STATUS` = 1.
 
-#### 2.3.3 Relación con el reloj
+##### 2.3.3 Relación con el reloj
 
 > **[Diagrama pendiente]** Muestreo a mitad de bit: cómo cuenta `r_cnt` dentro del bit de inicio y de cada bit de datos.
 
