@@ -70,13 +70,13 @@ int main(void) {
   AUDIO_VOL = 80;
   AUDIO_FREQ = 615;
   AUDIO_CONTROL = 1;
-  // esperar_ciclos(5400000);   // 0,2 s a 27 MHz
-  // AUDIO_VOL = 32;
-  // esperar_ciclos(450000);
-  // AUDIO_VOL = 16;
-  // esperar_ciclos(450000);
-  // AUDIO_VOL = 0;
-  // AUDIO_CONTROL = 0;
+  esperar_ciclos(5400000);   // 0,2 s a 27 MHz
+  AUDIO_VOL = 32;
+  esperar_ciclos(450000);
+  AUDIO_VOL = 16;
+  esperar_ciclos(450000);
+  AUDIO_VOL = 0;
+  AUDIO_CONTROL = 0;
 
   // PANTALLA: 8 barras verticales de colores y marco blanco
   PANT_CONTROL = 1;
