@@ -24,7 +24,7 @@ module mando #(
     parameter integer IMU_T_ACC         = 270_000,
     parameter integer IMU_T_GYR         = 2_430_000,
     parameter integer IMU_T_LECTURA     = 270_000,
-    parameter [18:0]  UMBRAL_GOLPE      = 19'd65000,
+    parameter [18:0]  UMBRAL_GOLPE      = 19'd10000,   // el G3 usaba 65000: en la PCB solo disparaba con un golpe muy fuerte (sección 8.4)
     parameter [23:0]  PULSO_GOLPE       = 24'd4_050_000,      // 150 ms
     parameter [23:0]  ESPERA_GOLPE      = 24'd2_700_000       // 100 ms antes de otro golpe
 ) (
@@ -40,6 +40,8 @@ module mando #(
     output wire       cs_n,
     // Golpe de prueba (por ejemplo, un botón de la placa), se suma al de la IMU
     input  wire       golpe_prueba,
+    // Botón extra (el B de la PCB), se suma al botón del joystick
+    input  wire       boton_prueba,
     // Estado, para los LEDs y el testbench
     output wire [7:0] eje_x,
     output wire [7:0] eje_y,
@@ -52,12 +54,13 @@ module mando #(
 
     // ------------------------------------------------------------- joystick (G5)
     wire tx_solicitud;
+    wire boton_joystick;
 
     joystick_mando #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .PERIODO_CICLOS(PERIODO_SOLICITUD)) u_joystick (
         .clk(clk), .rst(rst),
         .uart_rx(uart_rx), .uart_tx(tx_solicitud),
         .dir(16'h0000), .leer(1'b0), .dato(), .listo(),
-        .eje_x(eje_x), .eje_y(eje_y), .boton(boton), .nuevo_dato(),
+        .eje_x(eje_x), .eje_y(eje_y), .boton(boton_joystick), .nuevo_dato(),
         .comunicacion_ok(comunicacion_ok), .checksum_error()
     );
 
@@ -73,6 +76,7 @@ module mando #(
     );
 
     assign golpe = golpe_imu | golpe_prueba;
+    assign boton = boton_joystick | boton_prueba;
 
     // ------------------------------------------------ cuándo sale la trama (G5)
     ventana_tramas #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .RETARDO(RETARDO_TRAMA)) u_ventana (

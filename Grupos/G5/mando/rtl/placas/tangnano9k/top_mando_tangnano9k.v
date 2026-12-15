@@ -48,7 +48,7 @@ module top_mando_tangnano9k #(
         .clk(clk), .rst(rst),
         .uart_rx(uart_rx), .uart_tx(uart_tx),
         .sclk(sclk), .mosi(mosi), .miso(miso), .cs_n(cs_n),
-        .golpe_prueba(!s2_sync[1]),
+        .golpe_prueba(!s2_sync[1]), .boton_prueba(1'b0),
         .eje_x(eje_x), .eje_y(eje_y), .boton(boton), .golpe(golpe),
         .comunicacion_ok(comunicacion_ok), .trama(trama)
     );

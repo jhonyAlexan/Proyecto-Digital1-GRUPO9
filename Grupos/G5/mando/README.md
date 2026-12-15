@@ -1,6 +1,6 @@
 # Mando completo: joystick, IMU y empaquetador
 
-> **Estado:** En progreso. El mando completo pasa su testbench (446 comprobaciones) y la síntesis para la Tang Nano 9K, como jugador 1 y como jugador 2. En la placa ya responde los `?` y envía 100 tramas por segundo con los ejes de la palanca (sección 7.6). Falta la prueba completa con la ESP32-C3, la IMU y la batería (secciones 7.1 a 7.4).
+> **Estado:** Probado en la PCB v1 el 15 de diciembre de 2026 (sección 8.3): palanca, botones A y B, golpe, LED de la tapa, batería y llegada a la consola. El testbench pasa (485 comprobaciones) y la síntesis también, en la PCB v1 y en protoboard, como jugador 1 y como jugador 2. Falta la prueba de los dos mandos al tiempo con la consola.
 
 ## 1. Qué hay en esta carpeta
 
@@ -14,7 +14,8 @@ Aquí se junta en una sola FPGA todo lo que va dentro de un mando: el joystick, 
 | IMU lista para integrar | [`rtl/imu_golpe.v`](rtl/imu_golpe.v) | G5, a partir del `top.v` del G3 | Sin la UART hacia el PC ni los LEDs, con los tiempos como parámetros |
 | Maestro SPI y detector de golpe | [`rtl/g3/`](rtl/g3/) | Copia del G3 | Ninguno |
 | Empaquetador y UART | [`rtl/g1/`](rtl/g1/) | Copia del G1 | Una entrada `disparo` en el empaquetador, marcada «Cambio del G5» |
-| Prueba en la Tang Nano 9K | [`rtl/placas/tangnano9k/`](rtl/placas/tangnano9k/) | G5 | Nuevo |
+| Prueba en la Tang Nano 9K (protoboard) | [`rtl/placas/tangnano9k/`](rtl/placas/tangnano9k/) | G5 | Nuevo |
+| Mando en la PCB v1 | [`rtl/placas/pcb_v1/`](rtl/placas/pcb_v1/) | G5 | Nuevo: botones A y B con antirrebote y LED de la tapa (sección 8) |
 | Programa de la ESP32-C3 | [`esp32c3/mando_c3/mando_c3.ino`](esp32c3/mando_c3/mando_c3.ino) | Copia del G1 | Radio a 8,5 dBm y temperatura en la línea de estado, marcados «Cambio del G5» |
 | Programa para una ESP32 normal | [`esp32/mando_esp32_sin_radio/`](esp32/mando_esp32_sin_radio/mando_esp32_sin_radio.ino) | G5, a partir del programa del G1 | Pines de la ESP32 normal y radio apagada; solo para probar la FPGA (plan B de la sección 7) |
 
@@ -97,14 +98,15 @@ El testbench [`tb_mando.v`](rtl/tb_mando.v) tiene un modelo de la ESP32-C3, que 
 | 15 ms | Golpe con S2 durante 3 ms | También llega |
 | 19 ms | La ESP32-C3 deja de responder | Las tramas siguen con los últimos valores y `comunicacion_ok` cae a 0 |
 | 43 ms | Vuelve a responder | La comunicación vuelve y llegan los valores nuevos |
+| 50 ms | Botón B de la PCB (`boton_prueba`) durante 3 ms | Sale en las tramas aunque la C3 diga que el botón está suelto |
 | Todo el tiempo | | La solicitud y la trama nunca salen a la vez |
 
 Resultado:
 
 ```text
-IMU: 1488 lecturas de registros. Golpes en tramas: 1 por la IMU, 2 por S2.
-Tramas: 3 con X = +70, 18 con X = -127, 3 con X = +10; 11 sin respuesta de la C3.
-24 solicitudes, 12 respuestas, 24 tramas, 446 comprobaciones bien, 0 fallan == PASA
+IMU: 1642 lecturas de registros. Golpes en tramas: 1 por la IMU, 2 por S2.
+Tramas: 3 con X = +70, 18 con X = -127, 4 con X = +10, 1 con el botón B; 11 sin respuesta de la C3.
+27 solicitudes, 15 respuestas, 26 tramas, 485 comprobaciones bien, 0 fallan == PASA
 ```
 
 Para comprobar que el testbench detecta errores, se probó con la trama casi encima del `?` (retardo de 100 ciclos): da NO PASA y marca que la solicitud y la trama salen a la vez.
@@ -113,12 +115,13 @@ Para comprobar que el testbench detecta errores, se probó con la trama casi enc
 
 ```bash
 cd rtl
-make syn                # mando del jugador 1: build/j1/tangnano9k.fs
-make syn JUGADOR=2      # mando del jugador 2: build/j2/tangnano9k.fs
+make syn                       # PCB v1, jugador 1: build/pcb/j1/mando.fs
+make syn JUGADOR=2             # PCB v1, jugador 2: build/pcb/j2/mando.fs
+make syn PLACA=protoboard      # montaje en protoboard: build/protoboard/j1/mando.fs
 make recursos
 ```
 
-`JUGADOR` cambia el parámetro del mismo nombre en `top_mando_tangnano9k.v` sin editar el archivo, y cada jugador tiene su carpeta en `build/`, así que no se mezclan. Ese número viaja en el byte 1 de cada trama y es el que usa la consola para saber de quién es. Cualquier otro valor se rechaza.
+`JUGADOR` cambia el parámetro del mismo nombre en el top de la placa sin editar el archivo, y `PLACA` elige los pines (`pcb`, el valor por defecto, o `protoboard`). Cada placa y cada jugador tienen su carpeta en `build/`, así que no se mezclan. Ese número viaja en el byte 1 de cada trama y es el que usa la consola para saber de quién es. Cualquier otro valor se rechaza.
 
 | Recurso | Usado (jugador 1) |
 |---|---|
@@ -126,7 +129,11 @@ make recursos
 | LUT4 | 1414 de 8640 (16 %) |
 | ALU | 488 de 6480 |
 | DFF | 516 de 6480 |
-| Frecuencia máxima | 44,65 MHz el jugador 1 y 42,15 MHz el jugador 2 (el reloj es de## 7. Prueba en la placa
+| Frecuencia máxima | 44,65 MHz el jugador 1 y 42,15 MHz el jugador 2 (el reloj es de 27 MHz) |
+
+En la PCB v1 (jugador 1, con el umbral de 8.4): 18 IOB, 1510 LUT4 (17 %), 554 ALU y 584 DFF; frecuencia máxima de 42,05 MHz (el reloj es de 27 MHz).
+
+## 7. Prueba en la placa
 
 La prueba tiene cuatro partes y se hace en orden: preparar las placas (7.1), probar con los cables USB y el monitor serie (7.2), probar con la batería (7.3) y guardar la evidencia (7.4). La tabla 7.5 dice qué hacer si algo falla.
 
@@ -237,3 +244,50 @@ Cada resultado se anota con el número de la comprobación (1 a 16): «pasa», �
 | Temperatura | La C3 se calentó rápido con la radio enviando 100 tramas por segundo a la potencia de fábrica. Por eso el programa ahora transmite a 8,5 dBm |
 
 Una de las dos ESP32-C3 del equipo se calentó en la primera prueba y está por revisar.
+
+## 8. PCB v1
+
+La PCB v1 lleva la Tang Nano 9K, la ESP32-C3, el BMI160, el joystick, el módulo MH-CD42 y la batería en una sola placa. El diseño de la FPGA es el mismo de la protoboard; [`rtl/placas/pcb_v1/`](rtl/placas/pcb_v1/) agrega lo que solo existe en la PCB.
+
+### 8.1 Pines nuevos
+
+Revisados contra el cobre de la PCB. La posición 1 del zócalo de la Tang es el pad cuadrado marcado «pin 38», junto a su USB-C. El resto de pines es igual a la sección 4.
+
+| Señal | Tang Nano 9K | Va a | Qué hace |
+|---|---|---|---|
+| `btn_a` | 38 | SW2 y J5 (botón A de la tapa) | Se suma al golpe, igual que S2 |
+| `btn_b` | 37 | SW3 y J6 (botón B de la tapa) | Se suma al botón del joystick |
+| `led_tapa` | 36 | R3 y D3 (LED de la tapa) | Fijo: hay comunicación. Se apaga: golpe o botón. Parpadea: sin comunicación |
+
+Los botones cierran a GND y usan la resistencia interna de la FPGA (`PULL_MODE=UP`). Cada uno pasa por [`antirrebote.v`](rtl/placas/pcb_v1/antirrebote.v): la salida solo cambia si la entrada se queda igual 10 ms, así un toque cuenta una sola vez. A y B se suman a los bits que ya existían, así que la trama y la consola no cambian.
+
+En la ESP32-C3 los pines son los mismos de la sección 4: X en GPIO0, Y en GPIO1, botón en GPIO10, y la UART en GPIO20 y GPIO21. El programa no cambia.
+
+### 8.2 Prueba
+
+Igual que 7.1 a 7.3, con `make config-flash` (la placa por defecto ya es la PCB) y estas comprobaciones extra. Para cargar y ver la ESP32-C3 sin el IDE de Arduino están [`scripts/cargar_c3.sh`](scripts/cargar_c3.sh) (carga el `.merged.bin` que exporta Arduino) y [`scripts/monitor.sh`](scripts/monitor.sh) (`c3` o `tang`).
+
+| # | Comprobación | Qué debe pasar |
+|---|---|---|
+| 17 | LED de la tapa | Encendido fijo con la C3 respondiendo. Con el botón RST de la C3 oprimido 2 s, parpadea; al soltarlo vuelve a quedar fijo |
+| 18 | Botón A | LED 1 y `A=1`; el LED de la tapa se apaga mientras se presiona |
+| 19 | Botón B | LED 2 y `B=1`; el LED de la tapa se apaga mientras se presiona |
+| 20 | Batería en la PCB | Con los USB desconectados, un toque de KEY enciende todo y sigue encendido 2 minutos |
+
+### 8.3 Resultados (15 de diciembre de 2026)
+
+| Comprobación | Resultado |
+|---|---|
+| Comunicación ESP32-C3 y FPGA | Pasa: 100 tramas por segundo; más de 54 000 tramas con `descartadas=0` y `fallos=0` (mando 1) |
+| Palanca | Pasa: X de −126 a 127 e Y de −127 a 126, y vuelve a 0 al soltarla |
+| Botones A y B, y botón de la palanca | Pasa: `A=1` y `B=1` en las tramas |
+| LED de la tapa | Pasa: fijo con comunicación y se apaga con cada golpe o botón |
+| Golpe de la IMU | Pasa con un golpe seco; para el juego se bajó el umbral (8.4) |
+| Batería | Pasa en el mando 1 |
+| Mando 2 (jugador 2) | Pasa por USB; 1,6 % de envíos fallidos por radio con los dos mandos encendidos |
+| Llegada a la consola | Pasa con el jugador 1: `STATUS` = 1 y `JOY1` sigue la palanca y los botones |
+| Dos mandos al tiempo | Pendiente: dos ESP32-C3 Super Mini quedaron con el USB dañado y hubo que reemplazarlas |
+
+### 8.4 Umbral del golpe
+
+El detector del G3 compara la energía del movimiento (giroscopio más cambio de aceleración) con un umbral de 65 000. En la PCB solo disparaba con un golpe muy fuerte, y el juego espera un golpe con un movimiento normal del mando. Con 20 000 todavía costaba, así que `UMBRAL_GOLPE` de [`mando.v`](rtl/mando.v) quedó en 10 000. Con 7 000 es más sensible; más bajo empieza a disparar solo al mover el mando.

@@ -17,7 +17,8 @@
 //   15 ms  golpe de prueba (botón S2) durante 3 ms
 //   19 ms  la ESP32-C3 deja de responder: las tramas deben seguir con los últimos valores
 //   43 ms  vuelve a responder con X = +10, Y = -20, botón suelto
-//   50 ms  fin
+//   50 ms  botón B de la PCB (boton_prueba) durante 3 ms: debe salir en las tramas
+//   55 ms  fin
 module tb_mando;
     localparam integer CLK_HZ  = 27_000_000;
     localparam real    T_CLK   = 1.0e9 / CLK_HZ;      // 37,04 ns
@@ -37,6 +38,7 @@ module tb_mando;
     wire sclk, mosi, cs_n;
     reg  miso_m = 1'b1;
     reg  golpe_prueba = 1'b0;
+    reg  boton_prueba = 1'b0;
     wire [7:0] eje_x, eje_y;
     wire boton, golpe, comunicacion_ok, trama;
 
@@ -47,7 +49,7 @@ module tb_mando;
         .clk(clk), .rst(rst),
         .uart_rx(esp_tx), .uart_tx(uart_tx),
         .sclk(sclk), .mosi(mosi), .miso(miso_m), .cs_n(cs_n),
-        .golpe_prueba(golpe_prueba),
+        .golpe_prueba(golpe_prueba), .boton_prueba(boton_prueba),
         .eje_x(eje_x), .eje_y(eje_y), .boton(boton), .golpe(golpe),
         .comunicacion_ok(comunicacion_ok), .trama(trama)
     );
@@ -121,16 +123,19 @@ module tb_mando;
 
     integer solicitudes = 0, respuestas = 0, tramas = 0, bytes_raros = 0;
     integer punch_imu = 0, punch_s2 = 0, punch_antes = 0, tramas_sin_esp = 0;
-    integer tramas_x70 = 0, tramas_x127 = 0, tramas_x10 = 0;
+    integer tramas_x70 = 0, tramas_x127 = 0, tramas_x10 = 0, tramas_b = 0;
     real    t_byte = 0.0, t_sol = -1.0, t_trama = 0.0;
     reg [7:0] tr [0:7];
     integer n = 0;
     reg [7:0] seq_ant = 8'd0;
     reg       punch_disparo = 1'b0;
+    reg       b_disparo     = 1'b0;
     event     ev_responder;
 
     // El empaquetador copia el golpe en el mismo flanco en que ve el disparo
     always @(posedge clk) if (trama) punch_disparo <= golpe;
+    // Y el botón B de la PCB, que se suma al del joystick
+    always @(posedge clk) if (trama) b_disparo <= boton_prueba;
 
     task enviar_esp(input [7:0] b);
         integer i;
@@ -167,7 +172,7 @@ module tb_mando;
             seq_ant = tr[2];
             revisa(tr[3] == x_resp,                       "X de la trama = último X recibido");
             revisa(tr[4] == y_resp,                       "Y de la trama = último Y recibido");
-            revisa(tr[5] == {7'd0, boton_resp},           "botón de la trama");
+            revisa(tr[5] == {7'd0, boton_resp | b_disparo}, "botón de la trama (joystick o B)");
             revisa(tr[6] == {7'd0, punch_disparo},        "golpe de la trama");
             dt = t_trama - t_sol;                         // retardo desde el inicio del '?'
             revisa(dt >= RETARDO * T_CLK && dt <= RETARDO * T_CLK + 1000.0,
@@ -180,6 +185,7 @@ module tb_mando;
             if (tr[3] == 8'd70)                                         tramas_x70 = tramas_x70 + 1;
             if (tr[3] == 8'h81 && tr[4] == 8'd127 && tr[5] == 8'd1)     tramas_x127 = tramas_x127 + 1;
             if (tr[3] == 8'd10 && tr[4] == 8'hEC && tr[5] == 8'd0)      tramas_x10 = tramas_x10 + 1;
+            if (tr[5][0] && t_trama > 50.0 * MS && t_trama < 53.5 * MS) tramas_b = tramas_b + 1;
         end
     endtask
 
@@ -254,6 +260,10 @@ module tb_mando;
         responder = 1'b1;
         #(7.0 * MS);                                              // 50 ms
         revisa(comunicacion_ok == 1'b1, "la comunicación vuelve");
+        boton_prueba = 1'b1;                                      // 50 ms: botón B de la PCB
+        #(3.0 * MS);
+        boton_prueba = 1'b0;
+        #(2.0 * MS);                                              // 55 ms
 
         // IMU
         revisa(cmd1 == 8'h11, "IMU: acelerómetro en modo normal (CMD = 0x11)");
@@ -267,6 +277,7 @@ module tb_mando;
         revisa(tramas_x70 > 0,  "tramas con X = +70");
         revisa(tramas_x127 > 0, "tramas con X = -127, Y = +127 y botón");
         revisa(tramas_x10 > 0,  "tramas con X = +10 e Y = -20 después de volver");
+        revisa(tramas_b > 0,    "el botón B de la PCB llega en las tramas");
         revisa(eje_x == 8'd10 && eje_y == 8'hEC, "la FPGA guardó los últimos valores");
         // Tramas y líneas
         revisa(tramas_sin_esp >= 10, "las tramas siguen aunque la C3 no responda");
@@ -275,8 +286,8 @@ module tb_mando;
 
         $display("IMU: %0d lecturas de registros. Golpes en tramas: %0d por la IMU, %0d por S2.",
                  lecturas, punch_imu, punch_s2);
-        $display("Tramas: %0d con X = +70, %0d con X = -127, %0d con X = +10; %0d sin respuesta de la C3.",
-                 tramas_x70, tramas_x127, tramas_x10, tramas_sin_esp);
+        $display("Tramas: %0d con X = +70, %0d con X = -127, %0d con X = +10, %0d con el botón B; %0d sin respuesta de la C3.",
+                 tramas_x70, tramas_x127, tramas_x10, tramas_b, tramas_sin_esp);
         $display("%0d solicitudes, %0d respuestas, %0d tramas, %0d comprobaciones bien, %0d fallan == %0s",
                  solicitudes, respuestas, tramas, bien, mal, (mal == 0) ? "PASA" : "NO PASA");
         $finish;
