@@ -1,4 +1,4 @@
-# Lugar para organizar mejor los diagramas de docuementación
+# Lugar para organizar mejor los diagramas de documentación
 
 ## Autorias
 
