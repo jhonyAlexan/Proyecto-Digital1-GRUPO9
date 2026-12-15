@@ -5,14 +5,13 @@ Diagramas ordenados según las 9 etapas de diseño de la guía (`uart.pdf`). En 
 | # | Etapa | Estado |
 |---|---|---|
 | 1 | Diagrama de caja negra | Hecho |
-| 2 | Diagrama de bloques | Hecho |
-| 3 | Diagramas de tiempos | Hecho (falta el muestreo a mitad de bit, 2.3.3) |
+| 2 | Diagrama de bloques | Hecho | |
 | 4 | Diagrama de flujo | Hecho |
 | 5 | Unidad de control y ruta de datos | Pendiente |
 | 6 | ASMD | Pendiente |
 | 7 | Arquitectura (integración en el SoC) | Hecho |
 | 8 | Máquinas de estados (FSM) | Pendiente |
-| 9 | Testbench (formas de onda en GTKWave) | Hecho (faltan los casos 8 y 9) |
+| 9 | Testbench (formas de onda en GTKWave) | Hecho  |
 
 ## 1. Diagrama de caja negra
 
