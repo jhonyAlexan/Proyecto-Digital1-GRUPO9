@@ -101,7 +101,7 @@ Pendiente: FSM del receptor UART y del desempaquetador.
 
 ![GTKWave: trama cortada](GTKWAVE%20ERROR%20FINAL.png)
 
-**Casos 8 (plazo) y 9 (parada en 0) del testbench:** Pendiente.
+
 
 ## Autorías
 
