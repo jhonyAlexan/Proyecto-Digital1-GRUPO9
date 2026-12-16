@@ -19,7 +19,11 @@
 //   43 ms  vuelve a responder con X = +10, Y = -20, botón suelto
 //   50 ms  botón B de la PCB (boton_prueba) durante 3 ms: debe salir en las tramas
 //   55 ms  fin
-module tb_mando;
+module tb_mando #(
+    // Opciones de la sección 8.5; el Makefile las cambia con make INVERTIR=1 o make CLICK=0
+    parameter [0:0] INVERTIR_EJES = 1'b0,
+    parameter [0:0] USAR_CLICK    = 1'b1
+);
     localparam integer CLK_HZ  = 27_000_000;
     localparam real    T_CLK   = 1.0e9 / CLK_HZ;      // 37,04 ns
     localparam integer PERIODO = 54_000;              // '?' cada 2 ms
@@ -43,6 +47,7 @@ module tb_mando;
     wire boton, golpe, comunicacion_ok, trama;
 
     mando #(.CLK_HZ(CLK_HZ), .JUGADOR(JUGADOR),
+            .INVERTIR_EJES(INVERTIR_EJES), .USAR_CLICK(USAR_CLICK),
             .PERIODO_SOLICITUD(PERIODO), .RETARDO_TRAMA(RETARDO),
             .IMU_ARRANQUE(2700), .IMU_T_ACC(2700), .IMU_T_GYR(2700), .IMU_T_LECTURA(5400),
             .PULSO_GOLPE(24'd54_000), .ESPERA_GOLPE(24'd27_000)) dut (
@@ -158,8 +163,13 @@ module tb_mando;
         seq_esp    = seq_esp + 1;
         respuestas = respuestas + 1;
         #(2_000);                                    // la FPGA valida y guarda
-        x_resp = p[3]; y_resp = p[4]; boton_resp = p[5][0];
+        x_resp = fx(p[3]); y_resp = fx(p[4]); boton_resp = p[5][0] & USAR_CLICK;
     end
+
+    // Lo que debe llevar la trama para un eje que mandó la ESP32: igual, o su negativo con INVERTIR_EJES
+    function [7:0] fx(input [7:0] v);
+        fx = INVERTIR_EJES ? 8'd0 - v : v;
+    endfunction
 
     task revisar_trama;
         reg [7:0] chk;
@@ -182,9 +192,10 @@ module tb_mando;
             if (tr[6][0] && t_trama > 11.0 * MS && t_trama < 14.5 * MS) punch_imu = punch_imu + 1;
             if (tr[6][0] && t_trama > 15.0 * MS && t_trama < 18.5 * MS) punch_s2 = punch_s2 + 1;
             if (t_trama > 20.0 * MS && t_trama < 43.0 * MS)            tramas_sin_esp = tramas_sin_esp + 1;
-            if (tr[3] == 8'd70)                                         tramas_x70 = tramas_x70 + 1;
-            if (tr[3] == 8'h81 && tr[4] == 8'd127 && tr[5] == 8'd1)     tramas_x127 = tramas_x127 + 1;
-            if (tr[3] == 8'd10 && tr[4] == 8'hEC && tr[5] == 8'd0)      tramas_x10 = tramas_x10 + 1;
+            if (tr[3] == fx(8'd70))                                     tramas_x70 = tramas_x70 + 1;
+            if (tr[3] == fx(8'h81) && tr[4] == fx(8'd127) && tr[5] == {7'd0, USAR_CLICK})
+                                                                        tramas_x127 = tramas_x127 + 1;
+            if (tr[3] == fx(8'd10) && tr[4] == fx(8'hEC) && tr[5] == 8'd0) tramas_x10 = tramas_x10 + 1;
             if (tr[5][0] && t_trama > 50.0 * MS && t_trama < 53.5 * MS) tramas_b = tramas_b + 1;
         end
     endtask
@@ -278,7 +289,7 @@ module tb_mando;
         revisa(tramas_x127 > 0, "tramas con X = -127, Y = +127 y botón");
         revisa(tramas_x10 > 0,  "tramas con X = +10 e Y = -20 después de volver");
         revisa(tramas_b > 0,    "el botón B de la PCB llega en las tramas");
-        revisa(eje_x == 8'd10 && eje_y == 8'hEC, "la FPGA guardó los últimos valores");
+        revisa(eje_x == fx(8'd10) && eje_y == fx(8'hEC), "la FPGA guardó los últimos valores");
         // Tramas y líneas
         revisa(tramas_sin_esp >= 10, "las tramas siguen aunque la C3 no responda");
         revisa(solapes == 0,     "la solicitud y la trama nunca salen a la vez");
@@ -288,6 +299,7 @@ module tb_mando;
                  lecturas, punch_imu, punch_s2);
         $display("Tramas: %0d con X = +70, %0d con X = -127, %0d con X = +10, %0d con el botón B; %0d sin respuesta de la C3.",
                  tramas_x70, tramas_x127, tramas_x10, tramas_b, tramas_sin_esp);
+        $display("Opciones: INVERTIR_EJES = %0d, USAR_CLICK = %0d.", INVERTIR_EJES, USAR_CLICK);
         $display("%0d solicitudes, %0d respuestas, %0d tramas, %0d comprobaciones bien, %0d fallan == %0s",
                  solicitudes, respuestas, tramas, bien, mal, (mal == 0) ? "PASA" : "NO PASA");
         $finish;

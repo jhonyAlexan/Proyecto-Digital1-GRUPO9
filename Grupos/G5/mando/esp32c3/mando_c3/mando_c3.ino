@@ -46,6 +46,7 @@
 #define SIN_FPGA     false   // true solo para probar el enlace sin la FPGA
 #define INVERTIR_X   false
 #define INVERTIR_Y   false
+#define USAR_CLICK   true    // false: se ignora el click de la palanca (sección 8.5 del README)
 #define CANAL_WIFI   1       // el mismo en la consola
 // ============================================================================
 
@@ -99,7 +100,7 @@ void calibrarCentro() {
 // Lee el joystick y arma la trama. El ataque solo se lee en la prueba sin
 // FPGA; con FPGA el golpe del G3 lo pone el empaquetador.
 void armarTrama(uint8_t *t) {
-  bool boton  = (digitalRead(PIN_SW) == LOW);
+  bool boton  = USAR_CLICK && (digitalRead(PIN_SW) == LOW);
   bool ataque = SIN_FPGA && (digitalRead(PIN_ATAQUE) == HIGH);
   int8_t x = aEje(leerADC(PIN_X), centro_x, INVERTIR_X);
   int8_t y = -aEje(leerADC(PIN_Y), centro_y, INVERTIR_Y);   // Y > 0 = arriba

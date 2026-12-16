@@ -6,7 +6,9 @@
 // Para el mando del jugador 2: make syn JUGADOR=2 (el Makefile cambia este parámetro sin
 // editar el archivo). En el programa de la C3 también va JUGADOR 2.
 module top_mando_tangnano9k #(
-    parameter [3:0] JUGADOR = 4'd1
+    parameter [3:0] JUGADOR       = 4'd1,
+    parameter [0:0] INVERTIR_EJES = 1'b0,   // make syn INVERTIR=1: ejes invertidos (sección 8.5)
+    parameter [0:0] USAR_CLICK    = 1'b1    // make syn CLICK=0: sin el click de la palanca (sección 8.5)
 ) (
     input  wire       clk,       // 27 MHz (pin 52)
     input  wire       btn_s1,    // S1, reset: vale 0 al presionar (pin 4)
@@ -44,7 +46,8 @@ module top_mando_tangnano9k #(
     wire [7:0] eje_x, eje_y;
     wire       boton, golpe, comunicacion_ok, trama;
 
-    mando #(.CLK_HZ(27_000_000), .JUGADOR(JUGADOR)) u_mando (
+    mando #(.CLK_HZ(27_000_000), .JUGADOR(JUGADOR),
+            .INVERTIR_EJES(INVERTIR_EJES), .USAR_CLICK(USAR_CLICK)) u_mando (
         .clk(clk), .rst(rst),
         .uart_rx(uart_rx), .uart_tx(uart_tx),
         .sclk(sclk), .mosi(mosi), .miso(miso), .cs_n(cs_n),

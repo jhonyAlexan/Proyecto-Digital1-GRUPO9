@@ -9,6 +9,10 @@
 #   make clean          borra lo generado
 # Para el mando del jugador 2 se agrega JUGADOR=2 (por ejemplo: make config-flash JUGADOR=2).
 # Para el montaje en protoboard se agrega PLACA=protoboard. Por defecto la placa es la PCB v1.
+# Opciones de la prueba del 15 de diciembre (README, sección 8.5):
+#   INVERTIR=1  la trama lleva -X y -Y (palanca montada al revés): build/pcb/j1_inv/mando.fs
+#   CLICK=0     se ignora el click de la palanca; el escudo queda en el botón B
+# Las dos sirven también con make (la simulación revisa el resultado con esa opción).
 # No hay que editar ningún archivo.
 # El joystick se usa desde su carpeta (../../joystick/rtl), sin copiarlo.
 JOY = ../../joystick/rtl
@@ -26,6 +30,16 @@ ifeq ($(filter $(JUGADOR),1 2),)
 $(error JUGADOR debe ser 1 o 2)
 endif
 
+INVERTIR ?= 0
+ifeq ($(filter $(INVERTIR),0 1),)
+$(error INVERTIR debe ser 0 o 1)
+endif
+CLICK ?= 1
+ifeq ($(filter $(CLICK),0 1),)
+$(error CLICK debe ser 0 o 1)
+endif
+OPCIONES = $(if $(filter 1,$(INVERTIR)),_inv)$(if $(filter 0,$(CLICK)),_sinclick)
+
 PLACA ?= pcb
 ifeq ($(PLACA),pcb)
 DIR_PLACA = placas/pcb_v1
@@ -41,7 +55,7 @@ else
 $(error PLACA debe ser pcb o protoboard)
 endif
 
-B = build/$(PLACA)/j$(JUGADOR)
+B = build/$(PLACA)/j$(JUGADOR)$(OPCIONES)
 
 # Activa el entorno del curso si está instalado (igual que en el laboratorio FemtoRV)
 ifneq ($(shell command -v digital-logic-design 2>/dev/null),)
@@ -53,10 +67,9 @@ SHELL := /bin/bash
 
 all: sim
 
-tb_mando.vvp: $(RTL) $(TB)
-	$(IVERILOG) -o $@ $(TB) $(RTL)
-
-sim: tb_mando.vvp
+# Se compila siempre: así la simulación usa las opciones INVERTIR y CLICK de esta llamada.
+sim: $(RTL) $(TB)
+	$(IVERILOG) -Ptb_mando.INVERTIR_EJES=$(INVERTIR) -Ptb_mando.USAR_CLICK=$(CLICK) -o tb_mando.vvp $(TB) $(RTL)
 	vvp -n tb_mando.vvp
 
 wave: sim
@@ -64,9 +77,9 @@ wave: sim
 
 $(B)/mando.fs: $(RTL) $(RTL_PLACA) $(CST)
 	mkdir -p $(B)
-	$(RUN) yosys -q -p "chparam -set JUGADOR $(JUGADOR) $(TOP); synth_gowin -top $(TOP) -json $(B)/mando.json" \
+	$(RUN) yosys -q -p "chparam -set JUGADOR $(JUGADOR) -set INVERTIR_EJES $(INVERTIR) -set USAR_CLICK $(CLICK) $(TOP); synth_gowin -top $(TOP) -json $(B)/mando.json" \
 	  $(RTL) $(RTL_PLACA) -l $(B)/yosys.log
-	@echo "Mando del jugador $(JUGADOR), placa $(PLACA)" > $(B)/jugador.txt
+	@echo "Mando del jugador $(JUGADOR), placa $(PLACA), INVERTIR=$(INVERTIR), CLICK=$(CLICK)" > $(B)/jugador.txt
 	$(RUN) nextpnr-himbaechel --device GW1NR-LV9QN88PC6/I5 --vopt family=GW1N-9C \
 	  --vopt cst=$(CST) --freq 27 \
 	  --json $(B)/mando.json --write $(B)/mando_pnr.json -l $(B)/nextpnr.log 2> /dev/null \

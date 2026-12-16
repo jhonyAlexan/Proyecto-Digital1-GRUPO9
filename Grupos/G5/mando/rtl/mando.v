@@ -17,6 +17,8 @@ module mando #(
     parameter integer CLK_HZ            = 27_000_000,
     parameter integer BAUD              = 115_200,
     parameter [3:0]   JUGADOR           = 4'd1,               // 1 o 2: el número de este mando
+    parameter [0:0]   INVERTIR_EJES     = 1'b0,   // 1: la trama lleva -X y -Y, para una palanca montada al revés (sección 8.5)
+    parameter [0:0]   USAR_CLICK        = 1'b1,   // 0: se ignora el click de la palanca y el escudo queda solo en el botón B (sección 8.5)
     parameter integer PERIODO_SOLICITUD = CLK_HZ / 100,       // un '?' cada 10 ms
     parameter integer RETARDO_TRAMA     = CLK_HZ / 200,       // la trama sale 5 ms después
     // IMU (los valores por defecto son los del G3)
@@ -55,12 +57,13 @@ module mando #(
     // ------------------------------------------------------------- joystick (G5)
     wire tx_solicitud;
     wire boton_joystick;
+    wire [7:0] x_palanca, y_palanca;   // lo que mandó la ESP32, antes de las opciones
 
     joystick_mando #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .PERIODO_CICLOS(PERIODO_SOLICITUD)) u_joystick (
         .clk(clk), .rst(rst),
         .uart_rx(uart_rx), .uart_tx(tx_solicitud),
         .dir(16'h0000), .leer(1'b0), .dato(), .listo(),
-        .eje_x(eje_x), .eje_y(eje_y), .boton(boton_joystick), .nuevo_dato(),
+        .eje_x(x_palanca), .eje_y(y_palanca), .boton(boton_joystick), .nuevo_dato(),
         .comunicacion_ok(comunicacion_ok), .checksum_error()
     );
 
@@ -76,7 +79,11 @@ module mando #(
     );
 
     assign golpe = golpe_imu | golpe_prueba;
-    assign boton = boton_joystick | boton_prueba;
+    // Opciones de la prueba del 15 de diciembre (sección 8.5). Con los valores por defecto
+    // no cambian nada. 0 - v es el negativo en complemento a 2: 70 pasa a -70 y -127 a 127.
+    assign eje_x = INVERTIR_EJES ? 8'd0 - x_palanca : x_palanca;
+    assign eje_y = INVERTIR_EJES ? 8'd0 - y_palanca : y_palanca;
+    assign boton = (boton_joystick & USAR_CLICK) | boton_prueba;
 
     // ------------------------------------------------ cuándo sale la trama (G5)
     ventana_tramas #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .RETARDO(RETARDO_TRAMA)) u_ventana (
