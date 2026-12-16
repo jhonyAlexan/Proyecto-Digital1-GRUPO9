@@ -302,6 +302,8 @@ La Tang Nano 9K utiliza un reloj de 27 MHz en el pin 52. Los pines 28 y 29 está
 
 *Figura 2. Bloques de `joystick_mando`, dibujados a mano. En el Verilog, el sincronizador es un submódulo del receptor.*
 
+La primera propuesta de bloques, de flujo y de fundamento, hecha por Juan Esteban Castañeda, está en [`diagramas/aportes`](diagramas/aportes).
+
 | Bloque | Función |
 |---|---|
 | Solicitud | Cuenta 270 000 ciclos (10 ms a 27 MHz) y pide enviar `?`. Lleva la cuenta de solicitudes sin respuesta y maneja `comunicacion_ok` |

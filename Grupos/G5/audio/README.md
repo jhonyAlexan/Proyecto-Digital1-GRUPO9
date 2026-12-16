@@ -303,6 +303,8 @@ La caja negra muestra el periférico desde afuera. A la izquierda llegan las se�
 
 *Figura 5. Entradas y salidas de `peripheral_audio`.*
 
+La primera caja negra y la primera trama I2S, hechas por Andrés González, están en [`diagramas/aportes`](diagramas/aportes).
+
 ### 3.2 Características de la interfaz
 
 > **Estado:** Hecho.
