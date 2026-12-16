@@ -1,0 +1,61 @@
+diff --git a/Grupos/G6/firmware/juego.c b/Grupos/G6/firmware/juego.c
+index 00ac9ce..cc41d5e 100644
+--- a/Grupos/G6/firmware/juego.c
++++ b/Grupos/G6/firmware/juego.c
+@@ -253,8 +253,8 @@ int actualizar_juego(juego_t *g, int boton) {
+   g->boton_antes = b;
+ 
+   if (g->estado == INICIO) {
+-    // solo empieza si los dos mandos estan mandando datos
+-    if (pulsa && conectado(0) && conectado(1)) {
++    // empieza si al menos un mando esta mandando datos
++    if (pulsa && (conectado(0) || conectado(1))) {
+       empezar_pelea(g);
+       son = SON_MENU;
+     }
+diff --git a/Grupos/G6/firmware/menu.c b/Grupos/G6/firmware/menu.c
+index 6db599f..5c7b405 100644
+--- a/Grupos/G6/firmware/menu.c
++++ b/Grupos/G6/firmware/menu.c
+@@ -1,6 +1,6 @@
+ // menu.c - al prender la consola sale este menu
+ //   joystick arriba/abajo  elegir PELEA o TRON
+-//   boton                  empezar (solo si los dos mandos estan conectados)
++//   boton                  empezar (con uno o con los dos mandos conectados)
+ // Al terminar un juego (mantener el boton 2 s en la pantalla final) vuelve aqui.
+ #include "menu.h"
+ #include "controles.h"
+@@ -39,7 +39,7 @@ int actualizar_menu(menu_t *m, int boton) {
+   m->eje_antes = eje;
+ 
+   int b = control[0].boton || control[1].boton || boton;
+-  if (b && !m->boton_antes && conectado(0) && conectado(1)) {
++  if (b && !m->boton_antes && (conectado(0) || conectado(1))) {
+     m->elegido = m->opcion + 1;
+     son = SON_MENU;
+   }
+@@ -91,6 +91,24 @@ int modo_consola(void) { return modo; }
+ int cuadro_consola(int boton) {
+   int son = 0;
+ 
++  // Volver al menu en cualquier momento del juego: mantener 2 s el boton S2 de la
++  // consola, o en un mando el boton y el ataque a la vez (en la PCB del G5: B y A).
++  static int t_salir = 0;
++  if (modo != EN_MENU) {
++    int salir = boton || (control[0].boton && control[0].ataque) ||
++                         (control[1].boton && control[1].ataque);
++    t_salir = salir ? t_salir + 1 : 0;
++    if (t_salir >= 120) {  // 120 cuadros = 2 s
++      t_salir = 0;
++      iniciar_menu(&menu);
++      modo = EN_MENU;
++      dibujar_menu(&menu);
++      return SON_MENU;
++    }
++  } else {
++    t_salir = 0;
++  }
++
+   if (modo == EN_MENU) {
+     son = actualizar_menu(&menu, boton);
+     if (menu.elegido == 1) {
