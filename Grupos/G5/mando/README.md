@@ -1,6 +1,6 @@
 # Mando completo: joystick, IMU y empaquetador
 
-> **Estado:** Probado en la PCB v1 el 15 de diciembre de 2026 (sección 8.3): palanca, botones A y B, golpe, LED de la tapa, batería y llegada a la consola. El testbench pasa (485 comprobaciones) y la síntesis también, en la PCB v1 y en protoboard, como jugador 1 y como jugador 2. Falta la prueba de los dos mandos al tiempo con la consola.
+> **Estado:** Probado en la PCB v1 el 15 de diciembre de 2026 (sección 8.3): palanca, botones A y B, golpe, LED de la tapa, batería y llegada a la consola. En la presentación se jugó con el mando del jugador 1; el del jugador 2 no llegó a la pantalla. El testbench pasa (485 comprobaciones, también con las opciones de la sección 8.5) y la síntesis también, en la PCB v1 y en protoboard, como jugador 1 y como jugador 2. Falta la prueba de los dos mandos al tiempo con la consola.
 
 ## 1. Qué hay en esta carpeta
 
@@ -8,7 +8,7 @@ Aquí se junta en una sola FPGA todo lo que va dentro de un mando: el joystick, 
 
 | Bloque | Archivo | Origen | Cambios |
 |---|---|---|---|
-| Unión del mando | [`rtl/mando.v`](rtl/mando.v) | G5 | Nuevo |
+| Unión del mando | [`rtl/mando.v`](rtl/mando.v) | G5 | Nuevo; opciones de ejes invertidos y sin click (sección 8.5) |
 | Cuándo sale la trama | [`rtl/ventana_tramas.v`](rtl/ventana_tramas.v) | G5 | Nuevo |
 | Joystick | [`../joystick/rtl/`](../joystick/rtl/) | G5 | Ninguno: se usa desde su carpeta |
 | IMU lista para integrar | [`rtl/imu_golpe.v`](rtl/imu_golpe.v) | G5, a partir del `top.v` del G3 | Sin la UART hacia el PC ni los LEDs, con los tiempos como parámetros |
@@ -16,8 +16,10 @@ Aquí se junta en una sola FPGA todo lo que va dentro de un mando: el joystick, 
 | Empaquetador y UART | [`rtl/g1/`](rtl/g1/) | Copia del G1 | Una entrada `disparo` en el empaquetador, marcada «Cambio del G5» |
 | Prueba en la Tang Nano 9K (protoboard) | [`rtl/placas/tangnano9k/`](rtl/placas/tangnano9k/) | G5 | Nuevo |
 | Mando en la PCB v1 | [`rtl/placas/pcb_v1/`](rtl/placas/pcb_v1/) | G5 | Nuevo: botones A y B con antirrebote y LED de la tapa (sección 8) |
-| Programa de la ESP32-C3 | [`esp32c3/mando_c3/mando_c3.ino`](esp32c3/mando_c3/mando_c3.ino) | Copia del G1 | Radio a 8,5 dBm y temperatura en la línea de estado, marcados «Cambio del G5» |
+| Programa de la ESP32-C3 | [`esp32c3/mando_c3/mando_c3.ino`](esp32c3/mando_c3/mando_c3.ino) | Copia del G1 | Radio a 8,5 dBm y temperatura en la línea de estado, marcados «Cambio del G5»; opción `USAR_CLICK` (sección 8.5) |
 | Programa para una ESP32 normal | [`esp32/mando_esp32_sin_radio/`](esp32/mando_esp32_sin_radio/mando_esp32_sin_radio.ino) | G5, a partir del programa del G1 | Pines de la ESP32 normal y radio apagada; solo para probar la FPGA (plan B de la sección 7) |
+| Respaldo con ESP32 DevKit | [`esp32/mando_esp32_devkit/`](esp32/mando_esp32_devkit/mando_esp32_devkit.ino) | G5, a partir del programa de la C3 | Pines de la DevKit y la UART2, con la radio; sin comprobar (sección 8.6) |
+| Carga desde la terminal | [`scripts/`](scripts/) | G5 | `cargar_c3.sh` y `monitor.sh` para la C3 y la Tang; `esp32.sh` para la DevKit (sección 8.6) |
 
 Cada copia dice en su primera línea de qué archivo y de qué commit sale. Las copias evitan que un cambio en otra carpeta rompa el mando sin que nadie lo note.
 
@@ -276,6 +278,8 @@ Igual que 7.1 a 7.3, con `make config-flash` (la placa por defecto ya es la PCB)
 
 ### 8.3 Resultados (15 de diciembre de 2026)
 
+En la mañana, en la mesa de trabajo:
+
 | Comprobación | Resultado |
 |---|---|
 | Comunicación ESP32-C3 y FPGA | Pasa: 100 tramas por segundo; más de 54 000 tramas con `descartadas=0` y `fallos=0` (mando 1) |
@@ -286,8 +290,63 @@ Igual que 7.1 a 7.3, con `make config-flash` (la placa por defecto ya es la PCB)
 | Batería | Pasa en el mando 1 |
 | Mando 2 (jugador 2) | Pasa por USB; 1,6 % de envíos fallidos por radio con los dos mandos encendidos |
 | Llegada a la consola | Pasa con el jugador 1: `STATUS` = 1 y `JOY1` sigue la palanca y los botones |
-| Dos mandos al tiempo | Pendiente: dos ESP32-C3 Super Mini quedaron con el USB dañado y hubo que reemplazarlas |
+
+En la tarde, con la consola y en la presentación:
+
+| Comprobación | Resultado |
+|---|---|
+| Jugador 1 en el juego | Pasa: se jugó con el mando 1, con los ejes invertidos (sección 8.5) |
+| Jugador 2 | No pasa. Primero, con una ESP32-C3 nueva el botón de la palanca se leía siempre oprimido: el escudo quedaba activo y el personaje no se movía; para eso se agregó la opción sin click (8.5). Después, las C3 de repuesto dejaron de aparecer por USB y no se pudieron cargar, así que se probó la ESP32 DevKit (8.6). Al final, la FPGA del mando 2 recibía los datos de la palanca (sus LEDs cambiaban), pero el jugador 2 no aparecía en la pantalla. Según la prueba, la falla está en las pistas de la PCB del mando 2; falta medir su continuidad para confirmarlo |
+| Dos mandos al tiempo | No se logró, por la falla del mando 2 |
+| Juego con un solo mando | El juego original exige los dos mandos; para la presentación se usó un parche que lo deja arrancar con uno ([`../integracion/juego_g6/`](../integracion/juego_g6/)) |
 
 ### 8.4 Umbral del golpe
 
 El detector del G3 compara la energía del movimiento (giroscopio más cambio de aceleración) con un umbral de 65 000. En la PCB solo disparaba con un golpe muy fuerte, y el juego espera un golpe con un movimiento normal del mando. Con 20 000 todavía costaba, así que `UMBRAL_GOLPE` de [`mando.v`](rtl/mando.v) quedó en 10 000. Con 7 000 es más sensible; más bajo empieza a disparar solo al mover el mando.
+
+### 8.5 Opciones para la prueba con la consola
+
+En la prueba del 15 de diciembre hicieron falta dos ajustes que no cambian el diseño, solo cómo se usa. Los dos se eligen al sintetizar o al compilar, sin editar archivos, y con los valores por defecto el mando queda igual que antes.
+
+| Opción | Para qué | En la FPGA | En la ESP32-C3 |
+|---|---|---|---|
+| Ejes invertidos | La palanca quedó montada de forma que arriba salía abajo y derecha salía izquierda. La trama lleva −X y −Y | `make syn INVERTIR=1` (parámetro `INVERTIR_EJES` de `mando.v`) | `#define INVERTIR_X true` y `#define INVERTIR_Y true` |
+| Sin click | Si el botón de la palanca se lee siempre oprimido, el escudo queda activo y el personaje no se mueve. Con la opción se ignora el click y el escudo queda en el botón B | `make syn CLICK=0` (parámetro `USAR_CLICK`) | `#define USAR_CLICK false` |
+
+- **Una inversión, no dos.** Si se invierte en la FPGA y también en la C3, las dos se cancelan y los ejes quedan como al principio. La de la FPGA es la más práctica, porque la Tang siempre se deja cargar.
+- Cada combinación tiene su carpeta: `make syn INVERTIR=1` deja `build/pcb/j1_inv/mando.fs` y `make syn JUGADOR=2 CLICK=0` deja `build/pcb/j2_sinclick/mando.fs`. El archivo `jugador.txt` de cada carpeta dice con qué opciones se hizo.
+- `make sim INVERTIR=1 CLICK=0` simula con las mismas opciones. Las cuatro combinaciones pasan 485 comprobaciones. Para saber si las pruebas de verdad miran las opciones, se simuló un `mando.v` que las ignora: fallan 30 comprobaciones con los ejes y 19 con el click.
+
+| Síntesis en la PCB v1 | LUT4 | Frecuencia máxima |
+|---|---|---|
+| Jugador 1, sin opciones | 1510 (17 %) | 42,05 MHz |
+| Jugador 1, ejes invertidos | 1529 (17 %) | 47,21 MHz |
+| Jugador 2, sin click | 1509 (17 %) | 45,43 MHz |
+
+El reloj es de 27 MHz, así que las tres cumplen los tiempos. Invertir agrega 20 ALU y 19 LUT4, lo que ocupan los dos restadores que calculan −X y −Y.
+
+### 8.6 Respaldo con ESP32 DevKit
+
+Varias ESP32-C3 Super Mini dejaron de aparecer por USB y no se pudieron cargar. Como respaldo, [`esp32/mando_esp32_devkit/`](esp32/mando_esp32_devkit/mando_esp32_devkit.ino) tiene el mismo programa de la C3 para una ESP32 DevKit, la placa grande con el ESP32 clásico. La DevKit se conecta con cables al zócalo de la C3 en la PCB, con la C3 afuera.
+
+| Hueco del zócalo (pin de la C3) | Pin de la DevKit | Qué lleva |
+|---|---|---|
+| 0 | D34 | Eje X. Del ADC1: el ADC2 deja de funcionar con el Wi-Fi encendido |
+| 1 | D35 | Eje Y |
+| 10 | D27 | Click de la palanca |
+| 3V3 | 3V3 | Alimentación del joystick, que antes daba la C3 |
+| GND | GND | Tierra común |
+| 20 | D16 (RX2) | Solicitudes y tramas que salen del pin 29 de la Tang |
+| 21 | D17 (TX2) | Paquete del joystick hacia el pin 30 de la Tang |
+| 5V | Nada | La DevKit se alimenta por su propio USB |
+
+- **RX0, TX0 y VIN quedan sin nada.** RX0 y TX0 son los pines del USB. Un cable en uno de ellos corta la carga del programa, y esptool lo dice con «No more data to read» o «The serial TX path seems to be down».
+- En algunas DevKit los pines dicen D16 y D17 en vez de RX2 y TX2: son los mismos.
+- Para cargarla: en el IDE de Arduino, placa «ESP32 Dev Module» y «Exportar binario compilado»; después `bash scripts/esp32.sh cargar programa.merged.bin`, con la DevKit sin cables al mando. `bash scripts/esp32.sh monitor` abre su monitor.
+- El script busca la DevKit por su chip USB (CP2102, CH340 o CH9102). Lo hace así porque el depurador de la Tang Nano 9K también aparece como `/dev/ttyUSB0`: un script que use el primer `/dev/ttyUSB` que encuentre le puede cargar el programa a la Tang en vez de a la DevKit.
+
+**Estado:** el programa compila. En la prueba del 15 de diciembre el jugador 2 no llegó a la pantalla (8.3), así que este respaldo no queda comprobado.
+
+## 9. Autoría
+
+El código y la documentación de esta carpeta son aporte de James Velásquez, con el uso de IA que declara el [README del equipo](../README.md#uso-de-herramientas-de-ia), salvo las copias de otros grupos que señala la tabla de la sección 1. El commit `3138545` del 15 de diciembre de 2026 («G5 mando: soporte para la PCB v1 y resultados de la prueba»: `rtl/placas/pcb_v1/`, los cambios de `mando.v` y `tb_mando.v`, los scripts y la sección 8) aparece en git a nombre de `agonzalezva1` (Andrés González) porque se subió desde su cuenta mientras James solo tenía el celular. El trabajo de ese commit es de James. Cómo se unió el mando con la consola está en [`../integracion/README.md`](../integracion/README.md).
